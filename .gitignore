@@ -1,0 +1,10 @@
+**/.pio/
+**/build*/
+**/managed_components/
+**/sdkconfig
+**/sdkconfig.*
+!**/sdkconfig.defaults
+!tests/http_fake/sdkconfig.h
+**/dependencies.lock
+**/__pycache__/
+**/.vscode/

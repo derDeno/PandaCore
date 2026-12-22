@@ -1,0 +1,32 @@
+version: "0.9.0"
+description: "Modular ESP-IDF helpers for connected devices"
+license: "PolyForm-Noncommercial-1.0.0"
+url: "https://github.com/derDeno/PandaCore"
+repository: "https://github.com/derDeno/PandaCore.git"
+targets:
+  - esp32
+  - esp32s3
+  - esp32c6
+dependencies:
+  idf: ">=5.4.1"
+files:
+  exclude:
+    - "**/*"
+  include:
+    - ".gitignore"
+    - "*.md"
+    - "LICENSE*"
+    - "CMakeLists.txt"
+    - "Kconfig"
+    - "idf_component.yml"
+    - "include/**/*"
+    - "src/**/*"
+    - "tools/*.py"
+    - "web/*"
+    - "examples/*/CMakeLists.txt"
+    - "examples/*/README.md"
+    - "examples/*/platformio.ini"
+    - "examples/*/sdkconfig.defaults"
+    - "examples/*/features.defaults"
+    - "examples/*/main/*"
+    - "examples/*/web/*"

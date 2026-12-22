@@ -1,0 +1,37 @@
+name: Publish PandaCore to ESP Component Registry
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-esp-registry
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'derDeno/PandaCore' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: esp-registry
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify the release tag matches the manifest and commit
+        shell: bash
+        run: |
+          version="$(sed -nE 's/^version: "([0-9]+\.[0-9]+\.[0-9]+)"$/\1/p' idf_component.yml)"
+          test -n "$version"
+          test "$(git rev-list -n 1 "refs/tags/v$version")" = "$(git rev-parse HEAD)"
+          test -s LICENSE
+      - name: Publish with GitHub OIDC
+        uses: espressif/upload-components-ci-action@2ce17d73e35473317c1419dbd4f007aacb593040 # v2.2.1
+        with:
+          namespace: derdeno
+          components: "pandacore: ."

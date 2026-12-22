@@ -1,0 +1,8 @@
+menu "PandaCore device example"
+    config PANDA_EXAMPLE_BROKER
+        string "MQTT broker URI"
+        default ""
+        help
+            Use mqtt://host:port on a test network or mqtts://host:port with
+            a certificate trusted by the ESP-IDF certificate bundle.
+endmenu

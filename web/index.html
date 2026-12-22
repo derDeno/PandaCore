@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Device console</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <header><h1>Device console</h1><a href="#diagnostics">Diagnostics</a><a href="#maintenance">Maintenance</a></header>
+  <main>
+    <form id="access"><label>Access token <input required name="token" type="password" autocomplete="off"></label>
+      <button>Connect</button></form>
+    <p id="status" role="status" aria-live="polite"></p>
+    <div id="console" hidden>
+      <section id="diagnostics">
+        <h2>Diagnostics</h2>
+        <dl id="info"></dl>
+        <h3>Device log</h3>
+        <button id="refresh" type="button">Refresh</button>
+        <pre id="log" tabindex="0"></pre>
+      </section>
+      <section id="maintenance">
+        <h2>Maintenance</h2>
+        <form id="backup"><h3>Settings</h3>
+          <label><input id="report" type="checkbox"> Publish heap measurements to MQTT</label>
+          <button type="button" id="save">Save setting</button>
+          <button type="button" id="download">Download backup</button>
+          <label>Backup file <input type="file" name="file" required></label>
+          <button>Restore settings</button>
+        </form>
+        <form id="firmware"><h3>Firmware</h3>
+          <label>Application image <input type="file" name="file" accept=".bin" required></label>
+          <button>Stage update</button>
+          <button type="button" id="restart">Restart device</button>
+        </form>
+        <form id="release"><h3>Compare release</h3>
+          <label>Offered version <input name="version" placeholder="1.2.3" required maxlength="32"></label>
+          <button>Compare with installed version</button>
+        </form>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,97 @@
+menu "PandaCore"
+
+    config PANDACORE_WIFI_STATION
+        bool "Station connection helpers for an application-managed setup flow"
+        default n
+        help
+            Provide bounded connection attempts and a credential trial that
+            restores the previous station config. The application owns the
+            driver, access point, event handlers and credential storage.
+
+    menuconfig PANDACORE_WIFI
+        bool "Wi-Fi station and provisioning"
+        default n
+        help
+            The application initializes NVS and drives the network from one task.
+
+    if PANDACORE_WIFI
+
+    config PANDACORE_WIFI_TIMEOUT_MS
+        int "Connection timeout (ms)"
+        range 3000 120000
+        default 20000
+
+    config PANDACORE_WIFI_RETRY_MS
+        int "Retry interval while offline (ms)"
+        range 1000 300000
+        default 30000
+
+    config PANDACORE_AP_FALLBACK
+        bool "Start a protected setup AP when offline"
+        default n
+
+    config PANDACORE_CAPTIVE_PORTAL
+        bool "Enable the setup portal on the AP"
+        depends on PANDACORE_AP_FALLBACK
+        select PANDACORE_CAPTIVE_DNS
+        default n
+
+    config PANDACORE_MDNS
+        bool "Publish a local hostname"
+        default n
+        help
+            Requires the espressif/mdns component in the application manifest.
+
+    endif
+
+    config PANDACORE_CAPTIVE_DNS
+        bool "Captive portal DNS response builder"
+        default n
+        help
+            Build IPv4 replies in place. The application owns the UDP socket.
+
+    config PANDACORE_LOGGING
+        bool "In-memory diagnostic log"
+        default n
+        help
+            Enable a bounded byte buffer. No automatic console or USB output.
+
+    config PANDACORE_LOG_CAPACITY
+        int "Log buffer size in bytes"
+        depends on PANDACORE_LOGGING
+        range 256 65536
+        default 8192
+
+    config PANDACORE_WEB_ASSETS
+        bool "Embed compressed web assets"
+        default n
+        help
+            Package only the files listed in the application's web/assets.txt.
+            No HTTP server is started.
+
+    config PANDACORE_HTTP
+        bool "Application HTTP and REST routes"
+        default n
+
+    config PANDACORE_OTA
+        bool "OTA application updates and boot confirmation"
+        default n
+
+    config PANDACORE_STORAGE
+        bool "NVS namespace handles and validated records"
+        default n
+
+    config PANDACORE_SESSIONS
+        bool "In-memory bearer sessions"
+        default n
+
+    config PANDACORE_MQTT
+        bool "MQTT connection and availability"
+        default n
+
+    config PANDACORE_DISCOVERY
+        bool "Home Assistant Discovery payloads"
+        depends on PANDACORE_MQTT
+        default n
+
+endmenu

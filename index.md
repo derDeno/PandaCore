@@ -19,7 +19,7 @@ pio run -e esp32c6
 pio run -e features
 ```
 
-Applications can use [PandaCore 0.9.0 from the ESP Component Registry](https://components.espressif.com/components/derdeno/pandacore/versions/0.9.0)
+Applications can use [PandaCore from the ESP Component Registry](https://components.espressif.com/components/derdeno/pandacore)
 with the dependency `derdeno/pandacore`.
 
 ## What the features example does

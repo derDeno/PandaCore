@@ -1,5 +1,6 @@
 #include "portal.hpp"
 #include "portal_form.hpp"
+#include "portal_page.hpp"
 #include "pandacore/captive_dns.hpp"
 
 #include "esp_http_server.h"
@@ -22,13 +23,6 @@ char host[16];
 char url[32];
 int dns = -1;
 int64_t retry_at;
-
-struct View {
-    Status status{};
-    Scan scan{};
-    char token[33]{};
-    bool busy = false;
-};
 
 std::mutex guard;
 View view;
@@ -77,64 +71,35 @@ bool setup_client(httpd_req_t* req) {
     return false;
 }
 
-std::string render(const View& state) {
-    std::string html = R"(<!doctype html><html lang="en"><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Wi-Fi setup</title><style>
-body{font:1rem system-ui;max-width:24rem;margin:3rem auto;padding:0 1rem;color:#153342}
-input,button{box-sizing:border-box;font:inherit;width:100%;margin:.4rem 0 1rem;padding:.7rem;border:1px solid #79919c;border-radius:.5rem}
-button{color:white;background:#096b62;border:none}button.secondary{color:#153342;background:#e8f1f3}
-</style><main><h1>Wi-Fi setup</h1>)";
-    const auto phase = state.status.phase;
-    const auto form = [&]() {
-        html += "<form method=post action=/setup><input type=hidden name=token value=";
-        html += state.token;
-        html += ">";
-    };
-    if (state.busy || phase == Phase::testing || phase == Phase::scanning) {
-        html += "<meta http-equiv=refresh content='2;url=/'><p>";
-        html += phase == Phase::scanning ? "Searching for networks..." : "Checking connection...";
-        html += "</p><a href=/>Refresh</a>";
-    } else if (phase == Phase::ready) {
-        html += "<p>The device has an IP address. Save within 60 seconds. Saving closes this hotspot.</p>";
-        form();
-        html += "<button name=action value=confirm>Save connection</button></form>";
-    } else {
-        switch (state.status.error) {
-        case Error::save: html += "<p>Settings could not be saved.</p>"; break;
-        case Error::scan: html += "<p>Scan failed. Enter the network name manually.</p>"; break;
-        case Error::expired: html += "<p>The test expired. Please try again.</p>"; break;
-        case Error::timeout:
-        case Error::connection: html += "<p>Connection failed. Check the network and password.</p>"; break;
-        default: break;
-        }
-        form();
-        html += "<button class=secondary name=action value=scan>Scan networks</button></form>";
-        form();
-        html += "<label>Network name<input name=ssid required maxlength=32 list=networks></label><datalist id=networks>";
-        for (size_t i = 0; i < state.scan.count; ++i) {
-            html += "<option value=\"";
-            for (const char* c = state.scan.items[i].ssid; *c; ++c) {
-                if (auto* escape = escaped(*c)) html += escape;
-                else html += *c;
-            }
-            html += "\"></option>";
-        }
-        html += "</datalist><label>Password<input type=password name=password minlength=8 maxlength=63 autocomplete=off></label>"
-                "<small>Leave blank for an open network.</small><button name=action value=test>Test connection</button></form>";
-    }
-    if (!state.busy && (phase == Phase::testing || phase == Phase::ready || phase == Phase::scanning)) {
-        form();
-        html += "<button class=secondary name=action value=cancel>Cancel</button></form>";
-    }
-    return html + "</main></html>";
+Language request_language(httpd_req_t* req, std::string_view query) {
+    if (const auto selected = language_override(query)) return *selected;
+    constexpr char header[] = "Accept-Language";
+    const auto length = httpd_req_get_hdr_value_len(req, header);
+    if (!length) return Language::english;
+    std::string value(length + 1, '\0');
+    if (httpd_req_get_hdr_value_str(req, header, value.data(), value.size()) != ESP_OK) return Language::english;
+    return preferred_language({value.data(), length});
+}
+
+esp_err_t send_error(httpd_req_t* req, const char* status, const char* message) {
+    httpd_resp_set_status(req, status);
+    httpd_resp_set_type(req, "text/plain; charset=utf-8");
+    return httpd_resp_sendstr(req, message);
 }
 
 esp_err_t handle(httpd_req_t* req) {
-    if (!setup_client(req)) return httpd_resp_send_err(req, HTTPD_403_FORBIDDEN, "Setup network only");
+    const std::string_view uri(req->uri);
+    const auto path = uri.substr(0, uri.find('?'));
+    const auto language = request_language(req, uri.substr(path.size()));
+    const auto text = [language](const char* en, const char* de) { return translate(language, en, de); };
     httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+    httpd_resp_set_hdr(req, "Content-Language", language_code(language));
+    httpd_resp_set_hdr(req, "Vary", "Accept-Language");
+    if (!setup_client(req))
+        return send_error(req, "403 Forbidden", text("Setup network only", "Nur im Einrichtungsnetz verfügbar"));
     httpd_resp_set_hdr(req, "X-Frame-Options", "DENY");
     httpd_resp_set_hdr(req, "Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'");
+    httpd_resp_set_type(req, "text/html; charset=utf-8");
     char header[64]{};
     httpd_req_get_hdr_value_str(req, "Host", header, sizeof(header));
     const auto host_header = std::string_view(header);
@@ -142,29 +107,27 @@ esp_err_t handle(httpd_req_t* req) {
     if (req->method == HTTP_GET) {
         char agent[128]{};
         httpd_req_get_hdr_value_str(req, "User-Agent", agent, sizeof(agent));
-        const auto page = route(local, req->uri, agent);
+        const auto page = route(local, path, agent);
         if (page == Page::setup) {
             View snapshot;
             {
                 std::lock_guard<std::mutex> lock(guard);
                 snapshot = view;
             }
-            const auto body = render(snapshot);
+            const auto body = render(snapshot, language);
             return httpd_resp_send(req, body.data(), body.size());
         }
         if (page == Page::redirect) {
             httpd_resp_set_status(req, "302 Found");
             httpd_resp_set_hdr(req, "Location", url);
         }
-        char body[192];
-        std::snprintf(body, sizeof(body),
-                      "<!doctype html><meta http-equiv=refresh content='0;url=%s'><a href='%s'>Wi-Fi setup</a>", url, url);
-        return httpd_resp_sendstr(req, body);
+        const auto body = render_redirect(url, language);
+        return httpd_resp_send(req, body.data(), body.size());
     }
 
     char body[416];
     if (!local || !req->content_len || req->content_len > sizeof(body))
-        return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Invalid form");
+        return send_error(req, "400 Bad Request", text("Invalid form", "Ungültiges Formular"));
     for (size_t pos = 0; pos < req->content_len;) {
         const int n = httpd_req_recv(req, body + pos, req->content_len - pos);
         if (n <= 0) return ESP_FAIL;
@@ -183,11 +146,15 @@ esp_err_t handle(httpd_req_t* req) {
         }
     }
     if (command.action == Action::none)
-        return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Invalid or stale form. Reload setup.");
-    if (command.action == Action::confirm)
-        return httpd_resp_sendstr(req, "<p>Saving. If this network stays available, <a href=/>check status</a>.</p>");
+        return send_error(req, "400 Bad Request", text("Invalid or stale form. Reload setup.",
+                                                      "Ungültiges oder veraltetes Formular. Lade die Einrichtung neu."));
+    if (command.action == Action::confirm) {
+        const auto body = render_saving(language);
+        return httpd_resp_send(req, body.data(), body.size());
+    }
     httpd_resp_set_status(req, "303 See Other");
-    httpd_resp_set_hdr(req, "Location", url);
+    const auto destination = std::string(url) + language_query(language);
+    httpd_resp_set_hdr(req, "Location", destination.c_str());
     return httpd_resp_send(req, nullptr, 0);
 }
 

@@ -1,8 +1,16 @@
 "use strict";
 
 const byId = id => document.getElementById(id);
+const {ready: languageReady, translate, setMessage: bindMessage} = createPandaCoreI18n(byId("language"), async code => {
+    const response = await fetch(`/i18n/${code}.json`);
+    return response.ok ? response.json() : null;
+});
+const setMessage = (element, key, values) => bindMessage(element, key || "", values, "");
 let token = "";
 let busy = false;
+let release = null;
+let openedTag = "";
+let releaseTimer;
 
 async function request(path, options = {}) {
     const headers = new Headers(options.headers);
@@ -11,10 +19,18 @@ async function request(path, options = {}) {
     if (response.status === 403) {
         token = "";
         byId("console").hidden = true;
-        throw new Error("Access denied. Enter a current token.");
+        byId("release-dialog").close();
+        clearTimeout(releaseTimer);
+        throw new Error("accessDenied");
     }
-    if (!response.ok) throw new Error(await response.text() || "Request failed");
+    if (!response.ok) throw new Error("requestFailed", { cause: await response.text() });
     return response;
+}
+
+function showError(element, error) {
+    if (error.message === "accessDenied") setMessage(element, "accessDenied");
+    else if (error.cause) setMessage(element, "requestFailedWithDetail", { detail: error.cause });
+    else setMessage(element, "requestFailed");
 }
 
 async function action(work) {
@@ -22,11 +38,12 @@ async function action(work) {
     busy = true;
     const buttons = Array.from(document.querySelectorAll("button"));
     buttons.forEach(button => button.disabled = true);
-    byId("status").textContent = "Working…";
     try {
-        byId("status").textContent = await work() || "";
+        await languageReady;
+        setMessage(byId("status"), "working");
+        setMessage(byId("status"), await work());
     } catch (error) {
-        byId("status").textContent = error.message;
+        showError(byId("status"), error);
     } finally {
         busy = false;
         buttons.forEach(button => button.disabled = false);
@@ -37,13 +54,13 @@ async function diagnostics() {
     const info = await (await request("/api/info")).json();
     byId("info").replaceChildren();
     for (const [label, value] of [
-        ["Target", info.target], ["ESP-IDF", info.idf_version],
-        ["Uptime", Math.floor(info.uptime_us / 1000000) + " s"],
-        ["Free heap", info.free_heap + " B"]
+        ["target", info.target], ["espIdf", info.idf_version],
+        ["uptime", Math.floor(info.uptime_us / 1000000) + " s"],
+        ["freeHeap", info.free_heap + " B"]
     ]) {
         const name = document.createElement("dt");
         const content = document.createElement("dd");
-        name.textContent = label;
+        setMessage(name, label);
         content.textContent = value;
         byId("info").append(name, content);
     }
@@ -59,7 +76,9 @@ byId("access").addEventListener("submit", event => {
         token = event.target.elements.token.value.trim();
         event.target.reset();
         await diagnostics();
-        return "Connected";
+        clearTimeout(releaseTimer);
+        await refreshRelease();
+        return "connected";
     });
 });
 byId("refresh").addEventListener("click", () => action(diagnostics));
@@ -69,16 +88,82 @@ byId("save").addEventListener("click", () => action(async () => {
         body: new Uint8Array([byId("report").checked ? 1 : 0]),
         headers: { "Content-Type": "application/octet-stream" }
     });
-    return "Settings saved";
+    return "settingsSaved";
 }));
-byId("release").addEventListener("submit", event => {
+
+function showChangelog() {
+    if (!release || byId("release-dialog").open) return;
+    openedTag = release.tag;
+    setMessage(byId("release-title"), "releaseTitle", { tag: release.tag });
+    if (release.notes) bindMessage(byId("release-notes"), "", {}, release.notes);
+    else setMessage(byId("release-notes"), "noReleaseNotes");
+    byId("release-dialog").showModal();
+}
+
+function renderRelease(result) {
+    release = result.tag ? result : null;
+    const messages = {
+        checking: "releaseChecking",
+        current: "releaseCurrent",
+        no_release: "releaseMissing",
+        no_asset: "releaseAssetMissing",
+        check_failed: "releaseCheckFailed",
+        installing: "releaseInstalling",
+        install_failed: "releaseInstallFailed",
+        staged: "releaseStaged"
+    };
+    const message = messages[result.state] || (release ? "releaseAvailable" : "");
+    setMessage(byId("release-status"), message, { tag: result.tag });
+    byId("release-status").hidden = !message;
+    byId("update-notice").hidden = byId("release-actions").hidden = !release;
+    byId("manual-update").disabled = result.state === "installing";
+    if (release) {
+        setMessage(byId("update-link"), "releaseAvailableLink", { tag: release.tag });
+        if (location.hash === "#update" && openedTag !== release.tag) showChangelog();
+    } else {
+        byId("release-dialog").close();
+    }
+}
+
+async function refreshRelease() {
+    let delay = 30000;
+    try {
+        const result = await (await request("/api/ota/github")).json();
+        renderRelease(result);
+        if (result.state === "disabled") return;
+        if (result.state === "checking" || result.state === "installing") delay = 1000;
+    } catch (error) {
+        if (!token) throw error;
+        if (!byId("release-status").hidden) showError(byId("release-status"), error);
+    }
+    if (token) releaseTimer = setTimeout(() => refreshRelease().catch(() => {}), delay);
+}
+
+byId("update-link").addEventListener("click", event => {
     event.preventDefault();
-    action(async () => {
-        const query = new URLSearchParams({ version: event.target.elements.version.value.trim() });
-        const result = await (await request("/api/release?" + query)).json();
-        return result.newer ? "The offered release is newer." : "No newer stable version found.";
-    });
+    location.hash = "update";
+    byId("update").scrollIntoView();
+    showChangelog();
 });
+byId("changelog").addEventListener("click", showChangelog);
+window.addEventListener("hashchange", () => {
+    if (location.hash === "#update" && release && openedTag !== release.tag) showChangelog();
+});
+
+function installRelease() {
+    if (!release) return;
+    action(async () => {
+        const tag = release.tag;
+        byId("release-dialog").close();
+        await request("/api/ota/github", { method: "POST", body: tag });
+        clearTimeout(releaseTimer);
+        renderRelease({ state: "installing" });
+        await refreshRelease();
+    });
+}
+
+byId("update-now").addEventListener("click", installRelease);
+byId("dialog-update").addEventListener("click", installRelease);
 
 byId("download").addEventListener("click", () => action(async () => {
     const url = URL.createObjectURL(await (await request("/api/settings")).blob());
@@ -101,11 +186,11 @@ function upload(form, path, message) {
     });
 }
 
-upload("backup", "/api/settings", "Settings restored");
-upload("firmware", "/api/ota", "Update staged. Restart to apply.");
+upload("backup", "/api/settings", "settingsRestored");
+upload("firmware", "/api/ota", "releaseStaged");
 byId("restart").addEventListener("click", () => {
-    if (window.confirm("Restart the device?")) action(async () => {
+    if (window.confirm(translate("confirmRestart", {}, "Restart the device?"))) action(async () => {
         await request("/api/restart", { method: "POST" });
-        return "Restart requested. Reconnect after the device starts.";
+        return "restartRequested";
     });
 });

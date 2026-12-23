@@ -29,8 +29,11 @@ development board with this example's partition table.
 3. Paste the one-hour token printed on the serial console into the device page.
 4. Change the MQTT reporting preference, download a settings backup or restore
    one. The example backup is one byte and contains no Wi-Fi credentials.
-5. The console can compare an offered stable release version you provide.
-   The example does not call an external release service.
+5. Open **Firmware update** to stage an image or see a configured GitHub release.
+
+The console follows the browser's preferred supported language on the first
+visit and falls back to English. Choose **Deutsch** or **English** in the header
+to save a preference for this device address in the browser.
 
 The device page uses HTTP. Use a trusted, isolated development network and a
 trusted serial console. A production integration needs a protected transport and
@@ -42,6 +45,18 @@ Upload the example's raw **application** image from a build of the same
 project. Restart from the console to apply it. The example bootloader enables
 rollback. The example confirms the boot after storage, timers and the Wi-Fi
 driver initialize. A product supplies its own self-test and SDK signature policy.
+
+This example uses ESP-IDF's `partitions_two_ota_large.csv` with two 1700 KiB
+slots. Flash over USB once when moving from the older example partition table.
+Back up any settings you want to restore before switching layouts.
+
+To enable GitHub updates, set `PANDA_EXAMPLE_GITHUB_REPO` in `menuconfig` to
+the public repository. Set `PANDA_EXAMPLE_OTA_PREFIX` for
+`<prefix>-v<version>-ota.bin` or `PANDA_EXAMPLE_OTA_REGEX` for a full-name
+pattern. The example synchronizes its clock via SNTP on the station network.
+After login, a newer compatible release links to **Firmware update** and opens
+its changelog. Closing the dialog leaves **Changelog** and **Update now**
+available on the page. Select **Restart device** after staging succeeds.
 
 To use MQTT, set `PANDA_EXAMPLE_BROKER` under **PandaCore device example** in
 `menuconfig`. With a configured broker and reporting enabled, the device

@@ -19,6 +19,8 @@ struct Policy {
     // Permit recovery when an earlier boot fell back to the running partition.
     // Use when this updater owns the application's OTA writes.
     bool allow_boot_mismatch = false;
+    // Optional release tag. The image version must match, ignoring a leading v.
+    const char* expected_version = nullptr;
 };
 
 enum class InstallFailure {
@@ -35,6 +37,7 @@ enum class InstallFailure {
     write,
     validate,
     select,
+    wrong_version,
 };
 
 struct InstallResult {

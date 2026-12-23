@@ -4,42 +4,70 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'">
-  <title>Device console</title>
+  <title data-i18n="consoleTitle">Device console</title>
   <link rel="stylesheet" href="/style.css">
+  <script defer src="/shared/i18n.js"></script>
   <script defer src="/app.js"></script>
 </head>
 <body>
-  <header><h1>Device console</h1><a href="#diagnostics">Diagnostics</a><a href="#maintenance">Maintenance</a></header>
+  <header>
+    <h1 data-i18n="consoleTitle">Device console</h1>
+    <a href="#diagnostics" data-i18n="diagnostics">Diagnostics</a>
+    <a href="#maintenance" data-i18n="maintenance">Maintenance</a>
+    <a href="#update" data-i18n="firmwareUpdate">Firmware update</a>
+    <label class="language"><span data-i18n="language">Language</span>
+      <select id="language" disabled>
+        <option value="en" lang="en">English</option>
+        <option value="de" lang="de">Deutsch</option>
+      </select>
+    </label>
+  </header>
   <main>
-    <form id="access"><label>Access token <input required name="token" type="password" autocomplete="off"></label>
-      <button>Connect</button></form>
+    <form id="access"><label><span data-i18n="accessToken">Access token</span> <input required name="token" type="password" autocomplete="off"></label>
+      <button data-i18n="connect">Connect</button></form>
     <p id="status" role="status" aria-live="polite"></p>
     <div id="console" hidden>
+      <p id="update-notice" hidden><a id="update-link" href="#update"></a></p>
       <section id="diagnostics">
-        <h2>Diagnostics</h2>
+        <h2 data-i18n="diagnostics">Diagnostics</h2>
         <dl id="info"></dl>
-        <h3>Device log</h3>
-        <button id="refresh" type="button">Refresh</button>
+        <h3 data-i18n="deviceLog">Device log</h3>
+        <button id="refresh" type="button" data-i18n="refresh">Refresh</button>
         <pre id="log" tabindex="0"></pre>
       </section>
       <section id="maintenance">
-        <h2>Maintenance</h2>
-        <form id="backup"><h3>Settings</h3>
-          <label><input id="report" type="checkbox"> Publish heap measurements to MQTT</label>
-          <button type="button" id="save">Save setting</button>
-          <button type="button" id="download">Download backup</button>
-          <label>Backup file <input type="file" name="file" required></label>
-          <button>Restore settings</button>
+        <h2 data-i18n="maintenance">Maintenance</h2>
+        <form id="backup"><h3 data-i18n="settings">Settings</h3>
+          <label><input id="report" type="checkbox"> <span data-i18n="publishHeap">Publish heap measurements to MQTT</span></label>
+          <button type="button" id="save" data-i18n="saveSetting">Save setting</button>
+          <button type="button" id="download" data-i18n="downloadBackup">Download backup</button>
+          <label><span data-i18n="backupFile">Backup file</span> <input type="file" name="file" required></label>
+          <button data-i18n="restoreSettings">Restore settings</button>
         </form>
-        <form id="firmware"><h3>Firmware</h3>
-          <label>Application image <input type="file" name="file" accept=".bin" required></label>
-          <button>Stage update</button>
-          <button type="button" id="restart">Restart device</button>
+      </section>
+      <section id="update">
+        <h2 data-i18n="firmwareUpdate">Firmware update</h2>
+        <p id="release-status" role="status" hidden></p>
+        <div id="release-actions" hidden>
+          <button id="changelog" type="button" data-i18n="changelog">Changelog</button>
+          <button id="update-now" type="button" data-i18n="updateNow">Update now</button>
+        </div>
+        <form id="firmware">
+          <fieldset id="manual-update">
+            <legend data-i18n="manualUpload">Manual upload</legend>
+            <label><span data-i18n="applicationImage">Application image</span> <input type="file" name="file" accept=".bin" required></label>
+            <button data-i18n="stageUpdate">Stage update</button>
+            <button type="button" id="restart" data-i18n="restartDevice">Restart device</button>
+          </fieldset>
         </form>
-        <form id="release"><h3>Compare release</h3>
-          <label>Offered version <input name="version" placeholder="1.2.3" required maxlength="32"></label>
-          <button>Compare with installed version</button>
-        </form>
+        <dialog id="release-dialog" aria-labelledby="release-title">
+          <h3 id="release-title"></h3>
+          <p id="release-notes" tabindex="0"></p>
+          <form method="dialog">
+            <button id="dialog-update" type="button" data-i18n="updateNow">Update now</button>
+            <button autofocus data-i18n="cancel">Cancel</button>
+          </form>
+        </dialog>
       </section>
     </div>
   </main>

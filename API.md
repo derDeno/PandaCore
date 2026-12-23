@@ -148,7 +148,7 @@ access in the application.
 Enable `CONFIG_PANDACORE_WEB_ASSETS=y`. List one file per line in the
 application's `web/assets.txt`. Use paths relative to `web/`, e.g.
 `index.html` or `theme/style.css`. Allowed extensions are `.html`, `.css`,
-`.js` and `.svg`. Use ASCII letters, digits, underscores, dots, hyphens and
+`.js`, `.json` and `.svg`. Use ASCII letters, digits, underscores, dots, hyphens and
 directory separators. Blank lines, duplicate paths and traversal are errors.
 
 ```cpp
@@ -169,9 +169,18 @@ to the component. It refreshes the generated include before compilation.
 
 A line prefixed with `@` resolves to the component's `web/` directory and
 keeps the original URL path. The device example selects the shared page,
-styles and script with its own [manifest](examples/device/web/assets.txt).
+styles, scripts and language catalogs with its own [manifest](examples/device/web/assets.txt).
+Serve `/i18n/en.json` and `/i18n/de.json` alongside the page so language selection works before login.
 An application can register custom routes alongside the shared assets.
 Use the device console's documented route contract when adding the full page.
+
+For application-specific pages, serve `web/shared/i18n.js` and call
+`createPandaCoreI18n(select, loadCatalog)` with a language select and a function
+returning a dictionary for each selectable language. Mark text with `data-i18n`
+and use `setMessage` for text generated at runtime. The controller applies the
+browser language, saves manual selections per browser origin and falls back to
+English. A page may use its English text as the key and supply an empty English
+dictionary.
 
 ## Application HTTP
 
@@ -219,6 +228,8 @@ the existing API.
 | `GET /api/settings` | Application backup bytes |
 | `POST /api/settings` | Validates and restores backup bytes |
 | `POST /api/ota` | Streams a raw application image and stages it |
+| `GET /api/ota/github` | Checks the configured repository and reports the status, release tag and notes |
+| `POST /api/ota/github` | Accepts the displayed tag as plain text and starts the download on the device |
 | `POST /api/restart` | Requests an application-managed restart |
 | `GET /api/release?version=...` | Compares a supplied stable version with the running version |
 
@@ -260,6 +271,41 @@ on failure. Check their return values. An upload alone does not confirm a boot.
 and HTTPS link before an update notice is shown. Supply metadata from the
 application's trusted provider and check the download origin there. The
 version and compatibility checks never download or install an image.
+
+### GitHub Releases
+
+Enable `PANDACORE_GITHUB_OTA` together with `PANDACORE_OTA`, HTTPS in
+`esp_http_client` and the ESP-IDF certificate bundle. A restricted build also
+includes `esp_http_client` and `mbedtls`. Add `espressif/cjson` to the product
+manifest when ESP-IDF has no built-in `json` component. Synchronize the device
+clock before checking releases. Run `github_ota::check` and `github_ota::install`
+in a worker task to keep device services responsive.
+
+```cpp
+const pandacore::github_ota::Config source{"derDeno/PandaDesk", "pandadesk"};
+pandacore::github_ota::Release offer;
+const auto result = pandacore::github_ota::check(
+    source, esp_app_get_description()->version, offer);
+```
+
+A source accepts a public `owner/repo` or `https://github.com/owner/repo` link.
+PandaCore reads `/repos/<owner>/<repo>/releases/latest`, compares stable
+`major.minor.patch` versions, and accepts an optional `v` on the tag. Publish
+the raw app as `<prefix>-v<version>-ota.bin`, for example `pandadesk-v2.1.0-ota.bin`.
+`Config::asset_regex` can override the default with a full-name POSIX ERE. For
+example, `^pandadesk-rev2-v[0-9]+\.[0-9]+\.[0-9]+-[0-9]{8}-ota\.bin$`
+matches filenames with a board revision and `YYYYMMDD` date. Choose a prefix or
+pattern specific to the hardware and publish exactly one matching, uploaded app
+that fits its OTA slot. An ambiguous match suppresses the offer.
+
+Keep the returned `Release` on the device and display its tag and notes. After
+an authorized confirmation of that tag, call `github_ota::install` with the
+stored offer and the product's OTA policy. PandaCore streams the verified HTTPS
+response into the inactive slot. The image must match the ESP-IDF project and
+the release tag. The same `prepare`, `validate` and `finished` callbacks are
+available for product-specific checks. Request a restart after staging and
+confirm or reject the new boot using the product's self-test. The example uses
+a separate **Restart device** action. The manual upload route stays available.
 
 ## Storage, backup and sessions
 

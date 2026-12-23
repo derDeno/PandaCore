@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cstring>
 #include <mutex>
+#include <string_view>
 
 namespace pandacore::ota {
 namespace {
@@ -79,6 +80,17 @@ InstallResult install_detailed(Read read, void* stream, size_t total, const Poli
         !std::memchr(desc.project_name, 0, sizeof(desc.project_name)) ||
         std::strncmp(desc.project_name, name, sizeof(desc.project_name)))
         return {ESP_ERR_OTA_VALIDATE_FAILED, InstallFailure::wrong_project};
+
+    if (policy.expected_version) {
+        const auto* end = static_cast<const char*>(std::memchr(desc.version, 0, sizeof(desc.version)));
+        if (!end) return {ESP_ERR_OTA_VALIDATE_FAILED, InstallFailure::wrong_version};
+        std::string_view actual(desc.version, end - desc.version);
+        std::string_view expected(policy.expected_version);
+        if (!actual.empty() && actual.front() == 'v') actual.remove_prefix(1);
+        if (!expected.empty() && expected.front() == 'v') expected.remove_prefix(1);
+        if (actual.empty() || actual != expected)
+            return {ESP_ERR_OTA_VALIDATE_FAILED, InstallFailure::wrong_version};
+    }
 
     const auto prepared = policy.prepare ? policy.prepare(desc, policy.context) : ESP_OK;
     auto result = prepared == ESP_OK ? write_image(read, stream, target, size, buffer)

@@ -10,6 +10,9 @@
 #include "pandacore/ota.hpp"
 #include "pandacore/releases.hpp"
 #endif
+#ifdef CONFIG_PANDACORE_GITHUB_OTA
+#include "pandacore/github_ota.hpp"
+#endif
 #ifdef CONFIG_PANDACORE_STORAGE
 #include "pandacore/storage.hpp"
 #endif

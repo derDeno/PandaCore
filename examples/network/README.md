@@ -2,7 +2,10 @@
 
 This standalone application demonstrates the station, setup hotspot, captive
 portal and mDNS. It owns the default Wi-Fi interfaces and uses no other HTTP
-server. The setup page runs only while provisioning. The example uses
+server. The setup page runs only while provisioning. It uses the browser's
+language preference to serve German or English, with English as the fallback.
+The language links at the top right override it for the current setup flow.
+The portal works without JavaScript. The example uses
 `espressif/mdns` 1.11.3 via the IDF Component Manager.
 
 ## Build locally

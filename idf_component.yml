@@ -23,6 +23,8 @@ files:
     - "src/**/*"
     - "tools/*.py"
     - "web/*"
+    - "web/i18n/*.json"
+    - "web/shared/*.js"
     - "examples/*/CMakeLists.txt"
     - "examples/*/README.md"
     - "examples/*/platformio.ini"

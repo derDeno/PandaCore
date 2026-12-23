@@ -1,4 +1,5 @@
 #include "pandacore/pandacore.hpp"
+#include "github_updates.hpp"
 
 #include "bootloader_random.h"
 #include "esp_event.h"
@@ -102,6 +103,8 @@ int read_upload(void* stream, void* output, size_t size) {
 }
 
 esp_err_t update(httpd_req_t* request, void*) {
+    if (github_updates::installing())
+        return httpd_resp_send_custom_err(request, "409 Conflict", "Update in progress");
     char type[32]{};
     if (httpd_req_get_hdr_value_str(request, "Content-Type", type, sizeof(type)) != ESP_OK ||
         std::strcmp(type, "application/octet-stream")) {
@@ -122,6 +125,8 @@ esp_err_t update(httpd_req_t* request, void*) {
 }
 
 esp_err_t reboot(httpd_req_t* request, void*) {
+    if (github_updates::installing())
+        return httpd_resp_send_custom_err(request, "409 Conflict", "Update in progress");
     const auto result = pc::http::json(request, "{\"restarting\":true}");
     if (result == ESP_OK) esp_timer_start_once(reboot_timer, 500000);
     return result;
@@ -137,16 +142,21 @@ esp_err_t check_release(httpd_req_t* request, void*) {
                                     ? "{\"newer\":true}" : "{\"newer\":false}");
 }
 
-constexpr size_t app_limit = 1024 * 1024;
+constexpr size_t app_limit = 1700 * 1024;
 const pc::http::Route routes[] = {
     {"/", HTTP_GET, pc::http::asset, index_asset, Public},
     {"/style.css", HTTP_GET, pc::http::asset, nullptr, Public},
     {"/app.js", HTTP_GET, pc::http::asset, nullptr, Public},
+    {"/shared/i18n.js", HTTP_GET, pc::http::asset, nullptr, Public},
+    {"/i18n/en.json", HTTP_GET, pc::http::asset, nullptr, Public},
+    {"/i18n/de.json", HTTP_GET, pc::http::asset, nullptr, Public},
     {"/api/info", HTTP_GET, pc::http::system_info},
     {"/api/logs", HTTP_GET, logs},
     {"/api/settings", HTTP_GET, export_settings},
     {"/api/settings", HTTP_POST, import_settings, nullptr, Private, 1},
     {"/api/ota", HTTP_POST, update, nullptr, Private, app_limit},
+    {"/api/ota/github", HTTP_GET, github_updates::status},
+    {"/api/ota/github", HTTP_POST, github_updates::install, nullptr, Private, 33},
     {"/api/restart", HTTP_POST, reboot},
     {"/api/release", HTTP_GET, check_release},
 };
@@ -160,6 +170,7 @@ void discovered(void*) {
 }
 
 void start_application(const uint8_t (&mac)[6]) {
+    github_updates::start_clock();
     pc::Sessions::Token token;
     // The local serial console is the development example's authentication channel.
     if (!sessions.issue(3600, token)) return;

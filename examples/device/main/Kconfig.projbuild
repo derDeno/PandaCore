@@ -5,4 +5,22 @@ menu "PandaCore device example"
         help
             Use mqtt://host:port on a test network or mqtts://host:port with
             a certificate trusted by the ESP-IDF certificate bundle.
+
+    config PANDA_EXAMPLE_GITHUB_REPO
+        string "Public GitHub release repository"
+        default ""
+        help
+            Use owner/repo or a https://github.com/owner/repo link.
+            An empty repository disables GitHub updates in the example.
+
+    config PANDA_EXAMPLE_OTA_PREFIX
+        string "OTA release asset prefix"
+        default "pandacore-device"
+
+    config PANDA_EXAMPLE_OTA_REGEX
+        string "OTA release asset regex (optional)"
+        default ""
+        help
+            A POSIX extended regex matched against the entire OTA filename.
+            If empty, use <prefix>-v<version>-ota.bin.
 endmenu

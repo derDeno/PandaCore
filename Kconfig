@@ -77,6 +77,11 @@ menu "PandaCore"
         bool "OTA application updates and boot confirmation"
         default n
 
+    config PANDACORE_GITHUB_OTA
+        bool "Install OTA assets from public GitHub releases"
+        depends on PANDACORE_OTA && MBEDTLS_CERTIFICATE_BUNDLE && ESP_HTTP_CLIENT_ENABLE_HTTPS
+        default n
+
     config PANDACORE_STORAGE
         bool "NVS namespace handles and validated records"
         default n

@@ -9,7 +9,7 @@
 
 namespace {
 const esp_partition_t running{2048}, candidate{2048};
-const esp_app_desc_t current{ESP_APP_DESC_MAGIC_WORD, "test_app"};
+const esp_app_desc_t current{ESP_APP_DESC_MAGIC_WORD, "test_app", "2.0.0"};
 const esp_partition_t* boot = &running;
 std::vector<unsigned char> written;
 bool aborted = false, begun = false;
@@ -71,8 +71,14 @@ esp_err_t esp_ota_mark_app_invalid_rollback_and_reboot() { ++rejections; return 
 
 int main() {
     using namespace pandacore::ota;
-    Stream wrong({ESP_APP_DESC_MAGIC_WORD, "different"});
+    Stream wrong({ESP_APP_DESC_MAGIC_WORD, "different", "2.0.0"});
     assert(install(receive, &wrong, wrong.data.size()) == ESP_ERR_OTA_VALIDATE_FAILED);
+    assert(!begun && boot == &running);
+    Stream wrong_version(current);
+    Policy version_policy;
+    version_policy.expected_version = "v3.0.0";
+    assert(install_detailed(receive, &wrong_version, wrong_version.data.size(), version_policy).failure ==
+           InstallFailure::wrong_version);
     assert(!begun && boot == &running);
     Stream raw(current);
     assert(install(receive, &raw, candidate.size + 1) == ESP_ERR_INVALID_SIZE && !begun);
@@ -85,6 +91,7 @@ int main() {
     device_result = ESP_OK;
 
     Policy policy;
+    policy.expected_version = "v2.0.0";
     policy.application_offset = 0x20000;
     policy.validate = validate;
     Stream merged(current, policy.application_offset);

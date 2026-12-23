@@ -18,14 +18,17 @@ class Assets(unittest.TestCase):
         self.output = self.root.parent / "generated/assets.inc"
 
     def test_round_trip(self):
-        self.manifest.write_text("index.html\ntheme/main.css\n", encoding="utf-8")
+        self.manifest.write_text("index.html\ntheme/main.css\nde.json\n", encoding="utf-8")
         (self.root / "index.html").write_text("<p>Grüße</p>", encoding="utf-8")
         css = self.root / "theme/main.css"
         css.write_text("body {}", encoding="utf-8")
+        catalog = self.root / "de.json"
+        catalog.write_text('{"greeting":"Grüße"}', encoding="utf-8")
         (self.root / "other.js").write_text("unused", encoding="utf-8")
         pack(self.root, self.output)
         original = self.output.read_text(encoding="utf-8")
         self.assertIn('"/theme/main.css", "text/css; charset=utf-8"', original)
+        self.assertIn('"/de.json", "application/json"', original)
         self.assertNotIn("other.js", original)
         modified = self.output.stat().st_mtime_ns
         pack(self.root, self.output)
@@ -35,8 +38,8 @@ class Assets(unittest.TestCase):
         result = self.output.read_text(encoding="utf-8")
         self.assertNotEqual(original, result)
         arrays = re.findall(r"data\d+\[\] = \{([^}]*)\}", result)
-        self.assertEqual(len(arrays), 2)
-        for array, path in zip(arrays, [self.root / "index.html", css]):
+        self.assertEqual(len(arrays), 3)
+        for array, path in zip(arrays, [self.root / "index.html", css, catalog]):
             payload = bytes(map(int, re.findall(r"\d+", array)))
             self.assertEqual(gzip.decompress(payload), path.read_bytes())
 

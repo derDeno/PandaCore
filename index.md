@@ -5,6 +5,8 @@ title: PandaCore
 
 # PandaCore
 
+[![Component Registry](https://components.espressif.com/components/derdeno/pandacore/badge.svg)](https://components.espressif.com/components/derdeno/pandacore)
+
 PandaCore is an experimental ESP-IDF component for connected ESP32 devices.
 The minimal example reports target, ESP-IDF version and free memory. Optional
 features can be enabled separately in the **PandaCore** menu in `menuconfig`.

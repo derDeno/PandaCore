@@ -12,6 +12,9 @@ describes integrating individual modules into an existing firmware.
 
 ## Install the component
 
+To browse published versions, see
+[PandaCore in the ESP Component Registry](https://components.espressif.com/components/derdeno/pandacore).
+
 Add the dependency to your application component's `idf_component.yml`.
 
 ```yaml

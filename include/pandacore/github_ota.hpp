@@ -18,7 +18,7 @@ struct Release {
     std::size_t asset_size = 0;
 };
 
-enum class Check { available, current, no_release, no_asset, invalid_config, failed };
+enum class Check { available, current, no_release, no_asset, invalid_config, failed, reinstall };
 
 // Blocking calls for a worker task. Use a valid system clock and the ESP-IDF
 // certificate bundle. A release offer must come from check(), never the client UI.

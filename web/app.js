@@ -9,6 +9,8 @@ const setMessage = (element, key, values) => bindMessage(element, key || "", val
 let token = "";
 let busy = false;
 let release = null;
+let selectedRelease = null;
+let releaseState = "";
 let openedTag = "";
 let releaseTimer;
 
@@ -47,6 +49,7 @@ async function action(work) {
     } finally {
         busy = false;
         buttons.forEach(button => button.disabled = false);
+        syncUpdateControls();
     }
 }
 
@@ -93,14 +96,15 @@ byId("save").addEventListener("click", () => action(async () => {
 
 function showChangelog() {
     if (!release || byId("release-dialog").open) return;
+    selectedRelease = release;
     openedTag = release.tag;
     setMessage(byId("release-title"), "releaseTitle", { tag: release.tag });
-    if (release.notes) bindMessage(byId("release-notes"), "", {}, release.notes);
-    else setMessage(byId("release-notes"), "noReleaseNotes");
+    byId("release-no-notes").hidden = renderPandaReleaseNotes(byId("release-notes"), release.notes);
     byId("release-dialog").showModal();
 }
 
 function renderRelease(result) {
+    releaseState = result.state;
     release = result.tag ? result : null;
     const messages = {
         checking: "releaseChecking",
@@ -112,17 +116,27 @@ function renderRelease(result) {
         install_failed: "releaseInstallFailed",
         staged: "releaseStaged"
     };
-    const message = messages[result.state] || (release ? "releaseAvailable" : "");
+    const message = messages[result.state] || (release ? (release.reinstall ? "releaseCurrent" : "releaseAvailable") : "");
     setMessage(byId("release-status"), message, { tag: result.tag });
     byId("release-status").hidden = !message;
-    byId("update-notice").hidden = byId("release-actions").hidden = !release;
-    byId("manual-update").disabled = result.state === "installing";
+    byId("update-notice").hidden = !release || release.reinstall;
+    byId("release-actions").hidden = !release;
+    syncUpdateControls();
     if (release) {
+        const label = release.reinstall ? "reinstall" : "updateNow";
+        setMessage(byId("update-now"), label);
+        setMessage(byId("dialog-update"), label);
         setMessage(byId("update-link"), "releaseAvailableLink", { tag: release.tag });
-        if (location.hash === "#update" && openedTag !== release.tag) showChangelog();
+        if (!release.reinstall && location.hash === "#update" && openedTag !== release.tag) showChangelog();
     } else {
         byId("release-dialog").close();
     }
+}
+
+function syncUpdateControls() {
+    byId("restart").disabled = busy || releaseState === "installing";
+    byId("firmware-file").disabled = byId("stage-update").disabled =
+        busy || releaseState === "installing" || releaseState === "staged";
 }
 
 async function refreshRelease() {
@@ -147,13 +161,13 @@ byId("update-link").addEventListener("click", event => {
 });
 byId("changelog").addEventListener("click", showChangelog);
 window.addEventListener("hashchange", () => {
-    if (location.hash === "#update" && release && openedTag !== release.tag) showChangelog();
+    if (location.hash === "#update" && release && !release.reinstall && openedTag !== release.tag) showChangelog();
 });
 
 function installRelease() {
-    if (!release) return;
+    if (!selectedRelease) return;
     action(async () => {
-        const tag = release.tag;
+        const tag = selectedRelease.tag;
         byId("release-dialog").close();
         await request("/api/ota/github", { method: "POST", body: tag });
         clearTimeout(releaseTimer);
@@ -162,7 +176,7 @@ function installRelease() {
     });
 }
 
-byId("update-now").addEventListener("click", installRelease);
+byId("update-now").addEventListener("click", showChangelog);
 byId("dialog-update").addEventListener("click", installRelease);
 
 byId("download").addEventListener("click", () => action(async () => {

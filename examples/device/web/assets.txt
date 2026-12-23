@@ -2,5 +2,6 @@
 @style.css
 @app.js
 @shared/i18n.js
+@shared/release-notes.js
 @i18n/en.json
 @i18n/de.json

@@ -1,34 +1,11 @@
 #include "pandacore/releases.hpp"
 
-#include <array>
-#include <cstdint>
+#include "release_version.hpp"
 
 namespace pandacore::releases {
-namespace {
-bool parse(std::string_view text, std::array<uint32_t, 3>& version) {
-    if (!text.empty() && text.front() == 'v') text.remove_prefix(1);
-    for (size_t i = 0; i < version.size(); ++i) {
-        const auto separator = text.find('.');
-        if ((i + 1 == version.size()) != (separator == text.npos)) return false;
-        const auto number = text.substr(0, separator);
-        if (number.empty() || (number.size() > 1 && number.front() == '0')) return false;
-        uint32_t part = 0;
-        for (auto c : number) {
-            if (c < '0' || c > '9') return false;
-            const auto digit = static_cast<uint32_t>(c - '0');
-            if (part > (UINT32_MAX - digit) / 10) return false;
-            part = 10 * part + digit;
-        }
-        version[i] = part;
-        if (separator != text.npos) text.remove_prefix(separator + 1);
-    }
-    return true;
-}
-}  // namespace
-
 bool newer_stable(std::string_view offered, std::string_view installed) {
     std::array<uint32_t, 3> left{}, right{};
-    return parse(offered, left) && parse(installed, right) && left > right;
+    return detail::parse(offered, left) && detail::parse(installed, right) && left > right;
 }
 
 bool applicable(const Offer& offer, std::string_view project, std::string_view hardware,

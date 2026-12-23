@@ -1,5 +1,5 @@
-#include "pandacore/github_ota.hpp"
-#include "pandacore/releases.hpp"
+#include "github_ota.hpp"
+#include "release_version.hpp"
 
 #include "cJSON.h"
 #include "esp_crt_bundle.h"
@@ -17,6 +17,13 @@ namespace {
 constexpr std::size_t metadata_limit = 48 * 1024;
 constexpr std::size_t location_limit = 2048;
 constexpr std::string_view github = "https://github.com/";
+
+Check compare_release(std::string_view tag, std::string_view installed) {
+    std::array<uint32_t, 3> offered{}, running{};
+    if (tag.size() > 32 || !releases::detail::parse(tag, offered) ||
+        !releases::detail::parse(installed, running) || offered < running) return Check::current;
+    return offered == running ? Check::reinstall : Check::available;
+}
 
 bool path_component(std::string_view value) {
     return !value.empty() && value != "." && value != ".." && value.size() <= 255 &&
@@ -55,7 +62,7 @@ public:
             return regexec(&pattern_, name, 1, &match, 0) == 0 && match.rm_so == 0 &&
                    static_cast<std::size_t>(match.rm_eo) == filename.size();
         }
-        if (!tag.empty() && tag.front() == 'v') tag.remove_prefix(1);
+        tag = releases::detail::without_v(tag);
         return filename == std::string(prefix_) + "-v" + std::string(tag) + "-ota.bin";
     }
 
@@ -147,7 +154,28 @@ esp_err_t stage(Response& response, const Release& release, ota::Policy policy) 
     if (response.status() != 200 || esp_http_client_is_chunked_response(response.client) ||
         response.length != static_cast<int64_t>(release.asset_size)) return ESP_ERR_INVALID_SIZE;
     Download download{response.client, esp_timer_get_time() + 120000000, release.asset_size};
-    policy.expected_version = release.tag.c_str();
+    // Validate the release tag before writing, using the same OTA policy hooks
+    // in the standalone PandaCore build and in applications pinned to 0.9.0.
+    struct ReleasePolicy {
+        std::string_view expected;
+        ota::Policy original;
+    } context{releases::detail::without_v(release.tag), policy};
+    policy.context = &context;
+    policy.prepare = [](const esp_app_desc_t& app, void* arg) -> esp_err_t {
+        const auto& policy = *static_cast<const ReleasePolicy*>(arg);
+        const auto size = strnlen(app.version, sizeof(app.version));
+        if (size == sizeof(app.version) ||
+            releases::detail::without_v({app.version, size}) != policy.expected) return ESP_ERR_OTA_VALIDATE_FAILED;
+        return policy.original.prepare ? policy.original.prepare(app, policy.original.context) : ESP_OK;
+    };
+    if (policy.validate) policy.validate = [](const esp_partition_t& partition, const esp_app_desc_t& app, void* arg) {
+        const auto& original = static_cast<const ReleasePolicy*>(arg)->original;
+        return original.validate(partition, app, original.context);
+    };
+    if (policy.finished) policy.finished = [](esp_err_t error, void* arg) {
+        const auto& original = static_cast<const ReleasePolicy*>(arg)->original;
+        original.finished(error, original.context);
+    };
     return ota::install(read_asset, &download, release.asset_size, policy);
 }
 } // namespace
@@ -170,7 +198,10 @@ Check check(const Config& config, std::string_view installed, Release& release) 
     const auto* assets = cJSON_GetObjectItemCaseSensitive(root.get(), "assets");
     const char* tag = json_string(root.get(), "tag_name");
     if (!cJSON_IsArray(assets) || !*tag) return Check::failed;
-    if (!releases::newer_stable(tag, installed)) return Check::current;
+    if (cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(root.get(), "draft")) ||
+        cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(root.get(), "prerelease"))) return Check::no_release;
+    const auto relation = compare_release(tag, installed);
+    if (relation == Check::current) return relation;
 
     const auto* running = esp_ota_get_running_partition();
     const auto* target = esp_ota_get_next_update_partition(nullptr);
@@ -191,7 +222,7 @@ Check check(const Config& config, std::string_view installed, Release& release) 
     candidate.tag = tag;
     candidate.notes = json_string(root.get(), "body");
     release = std::move(candidate);
-    return Check::available;
+    return relation;
 }
 
 esp_err_t install(const Config& config, const Release& release, ota::Policy policy) {
@@ -201,7 +232,7 @@ esp_err_t install(const Config& config, const Release& release, ota::Policy poli
     const auto* target = esp_ota_get_next_update_partition(nullptr);
     if (!running || !target || target == running) return ESP_ERR_INVALID_STATE;
     if (repo.empty() || !matcher.valid || !matcher.matches(release.asset_name.c_str(), release.tag) ||
-        !releases::newer_stable(release.tag, esp_app_get_description()->version) ||
+        compare_release(release.tag, esp_app_get_description()->version) == Check::current ||
         !release.asset_size || release.asset_size > target->size || policy.application_offset)
         return ESP_ERR_INVALID_ARG;
 

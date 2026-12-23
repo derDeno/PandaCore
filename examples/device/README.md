@@ -54,9 +54,10 @@ To enable GitHub updates, set `PANDA_EXAMPLE_GITHUB_REPO` in `menuconfig` to
 the public repository. Set `PANDA_EXAMPLE_OTA_PREFIX` for
 `<prefix>-v<version>-ota.bin` or `PANDA_EXAMPLE_OTA_REGEX` for a full-name
 pattern. The example synchronizes its clock via SNTP on the station network.
-After login, a newer compatible release links to **Firmware update** and opens
-its changelog. Closing the dialog leaves **Changelog** and **Update now**
-available on the page. Select **Restart device** after staging succeeds.
+After login, open **Firmware update** and review the release notes. The action
+shows **Update** for a newer release and **Reinstall** for the running version.
+Confirm the action to download and stage the OTA firmware on the device.
+Select **Restart device** after staging succeeds.
 
 To use MQTT, set `PANDA_EXAMPLE_BROKER` under **PandaCore device example** in
 `menuconfig`. With a configured broker and reporting enabled, the device

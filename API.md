@@ -228,7 +228,7 @@ the existing API.
 | `GET /api/settings` | Application backup bytes |
 | `POST /api/settings` | Validates and restores backup bytes |
 | `POST /api/ota` | Streams a raw application image and stages it |
-| `GET /api/ota/github` | Checks the configured repository and reports the status, release tag and notes |
+| `GET /api/ota/github` | Checks the repository and reports the status, release tag, notes and whether the offer reinstalls the running version |
 | `POST /api/ota/github` | Accepts the displayed tag as plain text and starts the download on the device |
 | `POST /api/restart` | Requests an application-managed restart |
 | `GET /api/release?version=...` | Compares a supplied stable version with the running version |
@@ -297,6 +297,12 @@ example, `^pandadesk-rev2-v[0-9]+\.[0-9]+\.[0-9]+-[0-9]{8}-ota\.bin$`
 matches filenames with a board revision and `YYYYMMDD` date. Choose a prefix or
 pattern specific to the hardware and publish exactly one matching, uploaded app
 that fits its OTA slot. An ambiguous match suppresses the offer.
+
+An offer is returned for `Check::available` (newer) and `Check::reinstall`
+(same stable version). An older release is never offered. Applications using
+`PANDACORE_HTTP` can use `github_ota::HttpUpdates` for background checks,
+release status and installation. The application supplies the route access
+controls and decides when to restart.
 
 Keep the returned `Release` on the device and display its tag and notes. After
 an authorized confirmation of that tag, call `github_ota::install` with the

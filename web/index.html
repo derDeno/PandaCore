@@ -7,6 +7,7 @@
   <title data-i18n="consoleTitle">Device console</title>
   <link rel="stylesheet" href="/style.css">
   <script defer src="/shared/i18n.js"></script>
+  <script defer src="/shared/release-notes.js"></script>
   <script defer src="/app.js"></script>
 </head>
 <body>
@@ -15,12 +16,10 @@
     <a href="#diagnostics" data-i18n="diagnostics">Diagnostics</a>
     <a href="#maintenance" data-i18n="maintenance">Maintenance</a>
     <a href="#update" data-i18n="firmwareUpdate">Firmware update</a>
-    <label class="language"><span data-i18n="language">Language</span>
-      <select id="language" disabled>
-        <option value="en" lang="en">English</option>
-        <option value="de" lang="de">Deutsch</option>
-      </select>
-    </label>
+    <select id="language" aria-label="Language" data-i18n-aria-label="language" disabled>
+      <option value="en" lang="en">English</option>
+      <option value="de" lang="de">Deutsch</option>
+    </select>
   </header>
   <main>
     <form id="access"><label><span data-i18n="accessToken">Access token</span> <input required name="token" type="password" autocomplete="off"></label>
@@ -50,21 +49,22 @@
         <p id="release-status" role="status" hidden></p>
         <div id="release-actions" hidden>
           <button id="changelog" type="button" data-i18n="changelog">Changelog</button>
-          <button id="update-now" type="button" data-i18n="updateNow">Update now</button>
+          <button id="update-now" type="button" data-i18n="updateNow">Update</button>
         </div>
         <form id="firmware">
           <fieldset id="manual-update">
             <legend data-i18n="manualUpload">Manual upload</legend>
-            <label><span data-i18n="applicationImage">Application image</span> <input type="file" name="file" accept=".bin" required></label>
-            <button data-i18n="stageUpdate">Stage update</button>
+            <label><span data-i18n="applicationImage">OTA firmware file</span> <input id="firmware-file" type="file" name="file" accept=".bin" required></label>
+            <button id="stage-update" data-i18n="stageUpdate">Stage update</button>
             <button type="button" id="restart" data-i18n="restartDevice">Restart device</button>
           </fieldset>
         </form>
         <dialog id="release-dialog" aria-labelledby="release-title">
           <h3 id="release-title"></h3>
-          <p id="release-notes" tabindex="0"></p>
+          <div id="release-notes" tabindex="0" hidden></div>
+          <p id="release-no-notes" data-i18n="noReleaseNotes" hidden>This release has no notes.</p>
           <form method="dialog">
-            <button id="dialog-update" type="button" data-i18n="updateNow">Update now</button>
+            <button id="dialog-update" type="button" data-i18n="updateNow">Update</button>
             <button autofocus data-i18n="cancel">Cancel</button>
           </form>
         </dialog>

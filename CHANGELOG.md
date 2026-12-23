@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.1
+
+- Let applications refresh the cached GitHub OTA offer and restart the check interval.
+
 ## 0.10.0
 
 - Add optional GitHub Releases OTA, including release previews, reinstalling the current release and following redirects to firmware assets.

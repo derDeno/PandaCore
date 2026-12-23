@@ -16,7 +16,7 @@ Add the dependency to your application component's `idf_component.yml`.
 
 ```yaml
 dependencies:
-  derdeno/pandacore: "==0.10.0"
+  derdeno/pandacore: "==0.10.1"
 ```
 
 Enable the modules your application uses in `sdkconfig.defaults` or

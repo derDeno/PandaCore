@@ -1,4 +1,4 @@
-version: "0.10.0"
+version: "0.10.1"
 description: "Modular ESP-IDF helpers for connected devices"
 license: "PolyForm-Noncommercial-1.0.0"
 url: "https://github.com/derDeno/PandaCore"

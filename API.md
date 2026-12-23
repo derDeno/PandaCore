@@ -302,7 +302,10 @@ An offer is returned for `Check::available` (newer) and `Check::reinstall`
 (same stable version). An older release is never offered. Applications using
 `PANDACORE_HTTP` can use `github_ota::HttpUpdates` for background checks,
 release status and installation. The application supplies the route access
-controls and decides when to restart.
+controls and decides when to restart. A manual check route can call
+`status(request, true)` to clear the cached offer and start a fresh check before
+the current deadline. The check sets the next deadline on completion. If a
+check is already running, the response reports its status.
 
 Keep the returned `Release` on the device and display its tag and notes. After
 an authorized confirmation of that tag, call `github_ota::install` with the

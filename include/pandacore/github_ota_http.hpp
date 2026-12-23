@@ -12,7 +12,7 @@ public:
     explicit HttpUpdates(Config config, ota::Policy policy = {}) : config_(config), policy_(policy) {}
     void start_clock();
     bool installing();
-    esp_err_t status(httpd_req_t* request);
+    esp_err_t status(httpd_req_t* request, bool force_check = false);
     esp_err_t install(httpd_req_t* request);
 
 private:

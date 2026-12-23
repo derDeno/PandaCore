@@ -158,8 +158,7 @@ esp_err_t stage(Response& response, const Release& release, ota::Policy policy) 
     if (response.status() != 200 || esp_http_client_is_chunked_response(response.client) ||
         response.length != static_cast<int64_t>(release.asset_size)) return ESP_ERR_INVALID_SIZE;
     Download download{response.client, esp_timer_get_time() + 120000000, release.asset_size};
-    // Validate the release tag before writing, using the same OTA policy hooks
-    // in the standalone PandaCore build and in applications pinned to 0.9.0.
+    // Validate the image version against the release tag before writing.
     struct ReleasePolicy {
         std::string_view expected;
         ota::Policy original;

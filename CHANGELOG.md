@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.0
+
+- Add optional GitHub Releases OTA, including release previews, reinstalling the current release and following redirects to firmware assets.
+- Package the shared release notes renderer and internationalization helpers for application web UIs.
+
 ## 0.9.0
 
 - Configurable station and portal provisioning with explicit credential confirmation.

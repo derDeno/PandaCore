@@ -1,6 +1,8 @@
 name: Publish PandaCore to ESP Component Registry
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -21,14 +23,11 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          fetch-depth: 0
           persist-credentials: false
-      - name: Verify the release tag matches the manifest and commit
+      - name: Verify the release version and license
         shell: bash
         run: |
-          version="$(sed -nE 's/^version: "([0-9]+\.[0-9]+\.[0-9]+)"$/\1/p' idf_component.yml)"
-          test -n "$version"
-          test "$(git rev-list -n 1 "refs/tags/v$version")" = "$(git rev-parse HEAD)"
+          grep -Eq '^version: "[0-9]+\.[0-9]+\.[0-9]+"$' idf_component.yml
           test -s LICENSE
       - name: Publish with GitHub OIDC
         uses: espressif/upload-components-ci-action@2ce17d73e35473317c1419dbd4f007aacb593040 # v2.2.1

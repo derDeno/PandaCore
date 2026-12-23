@@ -63,6 +63,13 @@ To use MQTT, set `PANDA_EXAMPLE_BROKER` under **PandaCore device example** in
 `menuconfig`. With a configured broker and reporting enabled, the device
 publishes free heap every five seconds and publishes Home Assistant discovery
 again after a reconnect. Device and topic names use the station MAC suffix.
-The default broker setting is empty. The example accepts no MQTT device commands.
+The Home Assistant device shows the running firmware version and a link to the
+web interface. Boards with a programmed PCB identity also report their serial
+number and hardware revision.
+
+Configure `PANDA_EXAMPLE_GITHUB_REPO` to add the **Firmware Update** entity.
+It reports compatible releases and whether a download is in progress. Start
+installation and restart the device from the web interface. The default broker
+setting is empty.
 
 [API guide](../../API.md)

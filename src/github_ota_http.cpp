@@ -80,6 +80,27 @@ bool HttpUpdates::installing() {
     return state_ == State::installing;
 }
 
+void HttpUpdates::refresh_locked(bool force_check) {
+    if (state_ == State::checking || state_ == State::installing || state_ == State::staged ||
+        (!force_check && esp_timer_get_time() < check_after_)) return;
+    if (force_check) {
+        offer_ = {};
+        reinstall_ = false;
+    }
+    if (!start_worker<&HttpUpdates::check_release>(State::checking)) {
+        state_ = State::check_failed;
+        check_after_ = esp_timer_get_time() + 30000000;
+    }
+}
+
+HttpUpdates::UpdateStatus HttpUpdates::update_status() {
+    if (config_.repository.empty()) return {{}, false};
+    start_clock();
+    const std::lock_guard<std::mutex> guard(lock_);
+    refresh_locked(false);
+    return {reinstall_ ? std::string{} : offer_.tag, state_ == State::installing};
+}
+
 esp_err_t HttpUpdates::status(httpd_req_t* request, bool force_check) {
     if (config_.repository.empty()) return http::json(request, "{\"state\":\"disabled\"}");
     start_clock();
@@ -87,17 +108,7 @@ esp_err_t HttpUpdates::status(httpd_req_t* request, bool force_check) {
     bool complete;
     {
         const std::lock_guard<std::mutex> guard(lock_);
-        if (state_ != State::checking && state_ != State::installing && state_ != State::staged &&
-            (force_check || esp_timer_get_time() >= check_after_)) {
-            if (force_check) {
-                offer_ = {};
-                reinstall_ = false;
-            }
-            if (!start_worker<&HttpUpdates::check_release>(State::checking)) {
-                state_ = State::check_failed;
-                check_after_ = esp_timer_get_time() + 30000000;
-            }
-        }
+        refresh_locked(force_check);
         complete = reply && cJSON_AddStringToObject(reply.get(), "state", status_name(state_));
         if (complete && (state_ == State::available || state_ == State::install_failed)) {
             complete = cJSON_AddStringToObject(reply.get(), "tag", offer_.tag.c_str()) &&

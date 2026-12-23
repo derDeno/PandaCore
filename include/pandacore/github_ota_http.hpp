@@ -12,6 +12,13 @@ public:
     explicit HttpUpdates(Config config, ota::Policy policy = {}) : config_(config), policy_(policy) {}
     void start_clock();
     bool installing();
+    struct UpdateStatus {
+        std::string latest_version;
+        bool installing;
+    };
+    // Shares the Web UI refresh schedule and returns without waiting for GitHub.
+    // latest_version is empty when there is no compatible newer offer.
+    UpdateStatus update_status();
     esp_err_t status(httpd_req_t* request, bool force_check = false);
     esp_err_t install(httpd_req_t* request);
 
@@ -19,6 +26,7 @@ private:
     enum class State { idle, checking, available, current, no_release, no_asset, check_failed,
                        installing, install_failed, staged };
     static const char* status_name(State state);
+    void refresh_locked(bool force_check);
     void check_release();
     void stage_release();
     template<void (HttpUpdates::*Work)()> bool start_worker(State next);

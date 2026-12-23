@@ -20,10 +20,16 @@ bool topic(const char* text) {
     return text && *text && std::strlen(text) <= 192 && !std::strpbrk(text, "#+");
 }
 
-void field(std::string& body, const char* key, const char* value) {
+void field(std::string& body, const char* key, std::string_view value) {
     detail::append_json_string(body, key);
     body += ':';
     detail::append_json_string(body, value);
+}
+
+void optional_field(std::string& body, const char* key, std::string_view value) {
+    if (value.empty()) return;
+    body += ',';
+    field(body, key, value);
 }
 }  // namespace
 
@@ -44,6 +50,7 @@ bool make(const Entity& e, Publication& output, const char* prefix) {
     case Domain::sensor: domain = "sensor"; break;
     case Domain::binary_sensor: domain = "binary_sensor"; break;
     case Domain::switch_entity: domain = "switch"; break;
+    case Domain::update: domain = "update"; break;
     default: return false;
     }
     if (e.domain == Domain::switch_entity ? !topic(e.command_topic) : e.command_topic != nullptr)
@@ -73,12 +80,34 @@ bool make(const Entity& e, Publication& output, const char* prefix) {
         body += ',';
         field(body, "unit_of_measurement", e.unit);
     }
+    if (e.domain == Domain::update)
+        body += ",\"device_class\":\"firmware\",\"entity_category\":\"config\"";
     body += ",\"device\":{\"identifiers\":[";
     detail::append_json_string(body, e.device_id);
     body += "],";
     field(body, "name", e.device_name);
+    optional_field(body, "manufacturer", e.device.manufacturer);
+    optional_field(body, "model", e.device.model);
+    optional_field(body, "serial_number", e.device.serial_number);
+    optional_field(body, "sw_version", e.device.sw_version);
+    optional_field(body, "hw_version", e.device.hw_version);
+    optional_field(body, "configuration_url", e.device.configuration_url);
     body += "}}";
     output = std::move(pub);
     return true;
+}
+
+std::string firmware_state(const FirmwareState& state) {
+    std::string body = "{";
+    field(body, "installed_version", state.installed_version);
+    body += ',';
+    field(body, "latest_version", state.latest_version.empty() ? state.installed_version : state.latest_version);
+    optional_field(body, "release_url", state.release_url);
+    optional_field(body, "entity_picture", state.entity_picture);
+    const bool has_percentage = state.update_percentage >= 0 && state.update_percentage <= 100;
+    body += ",\"update_percentage\":";
+    body += has_percentage ? std::to_string(state.update_percentage) : "null";
+    body += state.in_progress || has_percentage ? ",\"in_progress\":true}" : ",\"in_progress\":false}";
+    return body;
 }
 }  // namespace pandacore::discovery

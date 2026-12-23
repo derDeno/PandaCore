@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.0
+
+- Include device serial number, firmware version, hardware revision, and web interface URL in Home Assistant MQTT discovery.
+- Advertise firmware update availability and progress in Home Assistant, and share the GitHub OTA check with the web interface in the device example.
+
 ## 0.11.0
 
 - Add optional eFuse readers for the PCB serial number and hardware revision on ESP32, ESP32-S3 and ESP32-C6.

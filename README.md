@@ -16,7 +16,7 @@ Add the dependency to your application component's `idf_component.yml`.
 
 ```yaml
 dependencies:
-  derdeno/pandacore: "==0.10.1"
+  derdeno/pandacore: "==0.11.0"
 ```
 
 Enable the modules your application uses in `sdkconfig.defaults` or
@@ -36,7 +36,8 @@ python ../../tests/check_image.py --features .pio/build/features/firmware.bin
 ```
 
 The three minimal builds report target, IDF version and free heap. The
-`features` build enables DNS, a 1024-byte log and two web assets on ESP32-C6.
+`features` build adds PCB identity, DNS, a 1024-byte log and two web assets
+on ESP32-C6.
 The sample constructs a DNS response in memory and looks up a page without
 starting any network services.
 

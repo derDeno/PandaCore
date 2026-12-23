@@ -1,4 +1,7 @@
 set(sources "src/system.cpp")
+if(CONFIG_PANDACORE_PCB_IDENTITY)
+    list(APPEND sources "src/pcb_identity.cpp")
+endif()
 if(CONFIG_PANDACORE_HTTP)
     list(APPEND sources "src/http.cpp")
 endif()
@@ -44,7 +47,7 @@ endif()
 
 idf_component_register(SRCS ${sources}
     INCLUDE_DIRS "include"
-    PRIV_REQUIRES esp_system esp_hw_support esp_timer)
+    PRIV_REQUIRES esp_system esp_hw_support esp_timer efuse)
 
 target_compile_features(${COMPONENT_LIB} PUBLIC cxx_std_17)
 

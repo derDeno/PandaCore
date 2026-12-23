@@ -3,6 +3,9 @@
 #include <cstdint>
 #include "sdkconfig.h"
 
+#ifdef CONFIG_PANDACORE_PCB_IDENTITY
+#include "pandacore/pcb_identity.hpp"
+#endif
 #ifdef CONFIG_PANDACORE_HTTP
 #include "pandacore/http.hpp"
 #endif

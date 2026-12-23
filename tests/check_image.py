@@ -10,7 +10,7 @@ def verify(image, features):
     data = image.read_bytes()
     if not data.startswith(b"\xe9") or data[80:112].rstrip(b"\0") != b"pandacore_minimal":
         raise ValueError(f"{image} is not a PandaCore minimal app image")
-    for marker in (b"DNS response:", b"Log: %.*s", b"gzip bytes"):
+    for marker in (b"DNS response:", b"Log: %.*s", b"gzip bytes", b"PCB serial:"):
         if (marker in data) != features:
             raise ValueError(f"Unexpected feature selection in {image}: {marker!r}")
 

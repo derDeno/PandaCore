@@ -6,6 +6,10 @@ extern "C" void app_main() {
     ESP_LOGI("example", "Target %s, ESP-IDF %s, free heap %lu",
              info.target, info.idf_version, static_cast<unsigned long>(info.free_heap));
 
+#ifdef CONFIG_PANDACORE_PCB_IDENTITY
+    ESP_LOGI("example", "PCB serial: %s, hardware: %s",
+             pandacore::pcb_serial(), pandacore::pcb_hw());
+#endif
 #ifdef CONFIG_PANDACORE_LOGGING
     pandacore::logs::write("boot", 4);
     char text[16];

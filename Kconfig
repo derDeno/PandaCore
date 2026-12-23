@@ -1,5 +1,12 @@
 menu "PandaCore"
 
+    config PANDACORE_PCB_IDENTITY
+        bool "Read PCB serial number and hardware revision from eFuse"
+        default n
+        help
+            Read the PandaBoards identity from block 3 on ESP32, ESP32-S3
+            and ESP32-C6.
+
     config PANDACORE_WIFI_STATION
         bool "Station connection helpers for an application-managed setup flow"
         default n

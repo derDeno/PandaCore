@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.0
+
+- Add optional eFuse readers for the PCB serial number and hardware revision on ESP32, ESP32-S3 and ESP32-C6.
+
 ## 0.10.1
 
 - Let applications refresh the cached GitHub OTA offer and restart the check interval.

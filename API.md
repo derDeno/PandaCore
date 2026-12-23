@@ -19,6 +19,25 @@ array and a separate output buffer. The base must be a single DNS label of up
 to 56 ASCII letters, digits or internal hyphens. A 64-byte buffer accommodates
 the longest result including its terminator. Invalid input returns false.
 
+## PCB identity
+
+Enable `CONFIG_PANDACORE_PCB_IDENTITY=y` and include
+`pandacore/pandacore.hpp` or `pandacore/pcb_identity.hpp`.
+
+```cpp
+const char* serial = pandacore::pcb_serial();
+const char* hardware = pandacore::pcb_hw();
+```
+
+The module selects the reader for the build target. ESP32 reads the PandaLED
+layout as little-endian words from `BLOCK3`. ESP32-S3 and ESP32-C6 read
+`BLOCK_USR_DATA` (`EFUSE_BLK3`) as bytes. Both decode the first 17 bytes
+as printable ASCII in the form `serial|revision`.
+
+The first call reads and caches both values. The returned strings stay valid
+until reboot. A missing or malformed field returns an empty string. A read
+failure or a record without the separator yields two empty strings.
+
 ## Captive DNS
 
 Enable `CONFIG_PANDACORE_CAPTIVE_DNS=y`. Pass a writable packet, the received

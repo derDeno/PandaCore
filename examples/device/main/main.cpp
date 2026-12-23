@@ -2,6 +2,7 @@
 #include "github_updates.hpp"
 
 #include "bootloader_random.h"
+#include "esp_app_desc.h"
 #include "esp_event.h"
 #include "esp_mac.h"
 #include "esp_netif.h"
@@ -15,6 +16,7 @@
 #include <atomic>
 #include <cstdio>
 #include <cstring>
+#include <utility>
 
 namespace pc = pandacore;
 namespace net = pandacore::network;
@@ -42,9 +44,11 @@ pc::mqtt::Client broker;
 char device_id[32]{};
 char availability[64]{};
 char state_topic[64]{};
+char update_topic[64]{};
 esp_timer_handle_t reboot_timer{};
 bool server_up = false;
 std::atomic<bool> report_heap{true};
+std::atomic<bool> discovery_pending{false};
 char index_asset[] = "/index.html";
 
 constexpr pc::http::Access Public = pc::http::Access::public_read;
@@ -161,12 +165,59 @@ const pc::http::Route routes[] = {
     {"/api/release", HTTP_GET, check_release},
 };
 
-void discovered(void*) {
+void mqtt_connected(void*) { discovery_pending = true; }
+
+bool publish_discovery() {
+    char url[sizeof("http://255.255.255.255/")]{};
+    esp_netif_ip_info_t info{};
+    auto* station = esp_netif_get_handle_from_ifkey("WIFI_STA_DEF");
+    if (station && esp_netif_get_ip_info(station, &info) == ESP_OK && info.ip.addr)
+        std::snprintf(url, sizeof(url), "http://" IPSTR "/", IP2STR(&info.ip));
+
+    pc::discovery::DeviceInfo device;
+    device.manufacturer = "PandaBoards";
+    device.model = "PandaCore example";
+    device.sw_version = esp_app_get_description()->version;
+    device.configuration_url = url;
+#ifdef CONFIG_PANDACORE_PCB_IDENTITY
+    device.serial_number = pc::pcb_serial();
+    device.hw_version = pc::pcb_hw();
+#endif
     pc::discovery::Publication publication;
-    const pc::discovery::Entity entity{pc::discovery::Domain::sensor, device_id, "PandaCore example",
+    pc::discovery::Entity heap{pc::discovery::Domain::sensor, device_id, "PandaCore example",
         "free_heap", "Free heap", state_topic, availability, nullptr, "B"};
-    if (pc::discovery::make(entity, publication))
-        broker.publish(publication.topic.c_str(), publication.json, true);
+    heap.device = device;
+    if (!pc::discovery::make(heap, publication) ||
+        broker.publish(publication.topic.c_str(), publication.json, true) < 0) return false;
+    if (!github_updates::enabled()) {
+        const auto topic = pc::discovery::config_topic("update", device_id, "firmware");
+        return broker.publish(topic.c_str(), {}, true) >= 0;
+    }
+
+    pc::discovery::Entity firmware{pc::discovery::Domain::update, device_id, "PandaCore example",
+        "firmware", "Firmware Update", update_topic, availability};
+    firmware.device = device;
+    return pc::discovery::make(firmware, publication) &&
+           broker.publish(publication.topic.c_str(), publication.json, true) >= 0;
+}
+
+void poll_mqtt_discovery(int64_t now) {
+    static int64_t next_poll = 0;
+    static std::string last_firmware_state;
+    if (!broker.online() || now < next_poll) return;
+    next_poll = now + 1000000;
+    if (discovery_pending.exchange(false)) {
+        last_firmware_state.clear();
+        if (!publish_discovery()) {
+            discovery_pending = true;
+            return;
+        }
+    }
+    if (github_updates::enabled()) {
+        auto payload = github_updates::firmware_state();
+        if (payload != last_firmware_state && broker.publish(update_topic, payload, true) >= 0)
+            last_firmware_state = std::move(payload);
+    }
 }
 
 void start_application(const uint8_t (&mac)[6]) {
@@ -185,9 +236,10 @@ void start_application(const uint8_t (&mac)[6]) {
         std::snprintf(device_id, sizeof(device_id), "pandacore-%02x%02x%02x",
                       unsigned(mac[3]), unsigned(mac[4]), unsigned(mac[5]));
         std::snprintf(state_topic, sizeof(state_topic), "%s/heap", device_id);
+        std::snprintf(update_topic, sizeof(update_topic), "%s/update/state", device_id);
         std::snprintf(availability, sizeof(availability), "%s/availability", device_id);
         const auto result = broker.start({CONFIG_PANDA_EXAMPLE_BROKER, device_id, availability,
-                                         nullptr, nullptr, nullptr, discovered});
+                                         nullptr, nullptr, nullptr, mqtt_connected});
         if (result != ESP_OK) std::puts("Could not start MQTT");
     }
 }
@@ -241,6 +293,7 @@ extern "C" void app_main() {
             server_up = false;
         }
         const auto now = esp_timer_get_time();
+        poll_mqtt_discovery(now);
         if (broker.online() && report_heap && now - last_publish >= 5000000) {
             last_publish = now;
             const auto payload = std::to_string(pc::system_info().free_heap);

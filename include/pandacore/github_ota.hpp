@@ -20,6 +20,9 @@ struct Release {
 
 enum class Check { available, current, no_release, no_asset, invalid_config, failed, reinstall };
 
+// Returns the public release page, or an empty string for an invalid repository.
+std::string releases_url(std::string_view repository);
+
 // Blocking calls for a worker task. Use a valid system clock and the ESP-IDF
 // certificate bundle. A release offer must come from check(), never the client UI.
 Check check(const Config& config, std::string_view installed, Release& release);

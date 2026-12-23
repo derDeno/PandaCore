@@ -381,13 +381,33 @@ joins fragments up to 512 payload bytes and 192 topic bytes. Copy message
 views if another task needs them. Publishing queues up to 4096 payload bytes
 per call in a bounded outbox. Check the returned message ID or failure code.
 
-Enable `PANDACORE_DISCOVERY` for Home Assistant sensor, binary sensor and switch
+Enable `PANDACORE_DISCOVERY` for Home Assistant sensor, binary sensor, switch and firmware update
 payloads. Publish the generated JSON as a retained message on its generated
 topic after connecting. Keep device and object IDs stable. Choose state and
 command topics in the application, supply an existing unique ID or value
 template when needed, and validate commands before changing the
 device. Availability is retained and uses the broker's Last Will for lost
 connections. An orderly shutdown sends a best-effort offline message.
+
+Set `Entity::device` to include the manufacturer, model, serial number,
+firmware version, hardware revision and web interface URL in the Home Assistant
+device registry. Empty fields are omitted. Use the same `device_id` for every
+entity on the board. With `PANDACORE_PCB_IDENTITY` enabled, `pcb_serial()` and
+`pcb_hw()` supply the identity fields for a programmed board.
+
+Use `Domain::update` with a dedicated state topic and publish the retained
+JSON from `discovery::firmware_state` there. This entity displays the installed
+version, compatible available version, optional release link and installation
+progress. Supply `in_progress` when only the activity is known, or pass a
+percentage from 0 to 100. Use an empty latest version when no newer release
+should be advertised. Installation takes place through the application's
+update interface.
+
+An application using `github_ota::HttpUpdates` can poll `update_status()` while
+MQTT is connected to share the Web UI's compatibility check and download
+state. The method schedules checks on the existing worker and immediately
+returns the current result. The device example publishes changed states and
+republishes on broker reconnect.
 
 `discovery::config_topic` also builds a topic for an application-supplied
 entity payload, including buttons, numbers and locks. Use the existing

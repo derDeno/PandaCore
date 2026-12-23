@@ -183,6 +183,12 @@ esp_err_t stage(Response& response, const Release& release, ota::Policy policy) 
 }
 } // namespace
 
+std::string releases_url(std::string_view repository) {
+    const auto repo = repository_name(repository);
+    if (repo.empty()) return {};
+    return std::string(github) + std::string(repo) + "/releases/latest";
+}
+
 Check check(const Config& config, std::string_view installed, Release& release) {
     release = {};
     const auto repo = repository_name(config.repository);

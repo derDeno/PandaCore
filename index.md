@@ -9,6 +9,12 @@ PandaCore is an experimental ESP-IDF component for connected ESP32 devices.
 The minimal example reports target, ESP-IDF version and free memory. Optional
 features can be enabled separately in the **PandaCore** menu in `menuconfig`.
 
+## Install from the registry
+
+Use the dependency `derdeno/pandacore`. For available versions and
+installation instructions, see
+[PandaCore in the ESP Component Registry](https://components.espressif.com/components/derdeno/pandacore).
+
 ## Try the local example
 
 From a checkout of the library, run the following commands with PlatformIO.
@@ -18,9 +24,6 @@ cd examples/minimal
 pio run -e esp32c6
 pio run -e features
 ```
-
-Applications can use [PandaCore from the ESP Component Registry](https://components.espressif.com/components/derdeno/pandacore)
-with the dependency `derdeno/pandacore`.
 
 ## What the features example does
 

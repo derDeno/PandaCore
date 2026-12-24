@@ -1,5 +1,7 @@
 # PandaCore
 
+[![Component Registry](https://components.espressif.com/components/derdeno/pandacore/badge.svg)](https://components.espressif.com/components/derdeno/pandacore)
+
 PandaCore is an experimental ESP-IDF component for ESP32 devices. It provides
 system information, optional Wi-Fi provisioning, captive DNS, mDNS,
 in-memory logging and embedded web assets. The setup portal runs its own

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.14.0
+
+- Share a themeable firmware update card with version checks and a release notes confirmation dialog.
+- Report the latest published GitHub tag in `published_tag` separately from installable OTA offers.
+
 ## 0.13.0
 
 - Add an opt-in device profile for single-server Wi-Fi provisioning, AP recovery, mDNS conflict handling, log capture, REST diagnostics, settings, and local and GitHub OTA.

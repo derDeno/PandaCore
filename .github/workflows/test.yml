@@ -20,6 +20,7 @@ jobs:
       - run: node --check web/app.js
       - run: node --check web/shared/device.js
       - run: node --check web/shared/setup.js
+      - run: node --check web/shared/ota.js
       - run: node tests/i18n_test.cjs
 
   examples:

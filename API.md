@@ -201,6 +201,65 @@ browser language, saves manual selections per browser origin and falls back to
 English. A page may use its English text as the key and supply an empty English
 dictionary.
 
+### Firmware update card
+
+List `@shared/ota.js`, `@shared/ota.css` and `@shared/release-notes.js` in
+`web/assets.txt`. Serve all three at their original paths. The card loads its
+stylesheet alongside the script inside a shadow root. The release notes
+renderer supports Markdown. Without it, notes appear as plain text.
+
+```html
+<div id="firmware-update" hidden></div>
+<script defer src="/shared/release-notes.js"></script>
+<script defer src="/shared/ota.js"></script>
+<script defer src="/settings.js"></script>
+```
+
+In the application's settings script, supply the device API and progress
+handlers. This example assumes an authenticated `request` helper that rejects
+failed HTTP responses and returns a Response on success.
+
+```js
+const path = "/api/v1/update/github";
+const status = async force => {
+    const response = force
+        ? await request(path + "/check", {method: "POST", headers: {"Content-Type": "application/json"}})
+        : await request(path, {cache: "no-store"});
+    return response.json();
+};
+const card = PandaOta.mount(document.getElementById("firmware-update"), {
+    currentVersion: () => device.firmware_version,
+    status,
+    async install(tag) {
+        showProgress();
+        return (await request(path, {
+            method: "POST", headers: {"Content-Type": "application/octet-stream"}, body: tag
+        })).json();
+    },
+    onResult: result => finishProgress(result?.state === "staged"),
+    onError: error => showError(error)
+});
+```
+
+- Mount once per host. The installed version may be a promise. The initial
+  check uses `status(false)`. Only a manual refresh calls `status(true)`.
+  Return the `github_ota::HttpUpdates` response, or `null` to hide the card.
+- The card polls pending checks for up to 40 seconds. It shows
+  `published_tag` even for incompatible releases. Only an offer with a
+  `tag` enables review. Confirming calls `install(tag)` once. PandaCore polls
+  `installing` for up to 150 seconds and calls `onResult` with the last
+  response. Only `staged` indicates success. The application handles restart.
+  Installation request errors go to `onError` and trigger a new status check.
+- Optional `translate(key, english)` supplies localized text. For an English-keyed
+  catalog, use `translate: (_, text) => language.translate(text)`.
+  Call `card.render()` after language changes. The card inherits the host font
+  and CSS variables such as `--paper`, `--ink`, `--line`, `--primary` and `--green`.
+- Use `card.setBusy(true)` during a manual upload and `card.setBusy(false)`
+  on failure. `card.refresh()` checks cached status and `card.review()` opens
+  the current offer. For a dashboard without a card, use
+  `const result = await PandaOta.check(status)` and
+  `PandaOta.hasOffer(result) && !result.reinstall` to show an update badge.
+
 ## Application HTTP
 
 Enable `PANDACORE_HTTP` and include `esp_http_server` when restricting the
@@ -318,7 +377,10 @@ pattern specific to the hardware and publish exactly one matching, uploaded app
 that fits its OTA slot. An ambiguous match suppresses the offer.
 
 An offer is returned for `Check::available` (newer) and `Check::reinstall`
-(same stable version). An older release is never offered. Applications using
+(same stable version). An older release is never offered. The optional
+`published_tag` field in the HTTP response and `Release` reports the latest
+stable GitHub tag even when it is older or lacks a compatible asset. Use
+`tag` from an available offer for installation. Applications using
 `PANDACORE_HTTP` can use `github_ota::HttpUpdates` for background checks,
 release status and installation. The application supplies the route access
 controls and decides when to restart. A manual check route can call

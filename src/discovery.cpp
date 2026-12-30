@@ -2,6 +2,8 @@
 #include "json_string.hpp"
 
 #include <cstring>
+#include <cmath>
+#include <cstdio>
 #include <utility>
 
 namespace pandacore::discovery {
@@ -40,7 +42,7 @@ std::string config_topic(const char* domain, const char* device_id, const char* 
 }
 
 bool make(const Entity& e, Publication& output, const char* prefix) {
-    if (!topic(e.state_topic) || !topic(e.availability_topic) ||
+    if ((e.domain == Domain::button ? e.state_topic != nullptr : !topic(e.state_topic)) || !topic(e.availability_topic) ||
         !e.device_name || !e.name || std::strlen(e.name) > 128 ||
         std::strlen(e.device_name) > 128 || (e.unit && std::strlen(e.unit) > 32) ||
         (e.unique_id && (!*e.unique_id || std::strlen(e.unique_id) > 192)) ||
@@ -51,10 +53,16 @@ bool make(const Entity& e, Publication& output, const char* prefix) {
     case Domain::binary_sensor: domain = "binary_sensor"; break;
     case Domain::switch_entity: domain = "switch"; break;
     case Domain::update: domain = "update"; break;
+    case Domain::button: domain = "button"; break;
+    case Domain::number: domain = "number"; break;
+    case Domain::lock: domain = "lock"; break;
     default: return false;
     }
-    if (e.domain == Domain::switch_entity ? !topic(e.command_topic) : e.command_topic != nullptr)
-        return false;
+    const bool command = e.domain == Domain::switch_entity || e.domain == Domain::button ||
+                         e.domain == Domain::number || e.domain == Domain::lock;
+    if (command ? !topic(e.command_topic) : e.command_topic != nullptr) return false;
+    if ((e.device_class && (!identifier(e.device_class) || e.domain == Domain::update)) ||
+        (e.state_class && (!identifier(e.state_class) || e.domain != Domain::sensor))) return false;
     Publication pub;
     pub.topic = config_topic(domain, e.device_id, e.object_id, prefix);
     if (pub.topic.empty()) return false;
@@ -65,8 +73,10 @@ bool make(const Entity& e, Publication& output, const char* prefix) {
     const auto unique_id = e.unique_id ? std::string(e.unique_id) : std::string(e.device_id) + ':' + e.object_id;
     field(body, "unique_id", unique_id.c_str());
     body += ',';
-    field(body, "state_topic", e.state_topic);
-    body += ',';
+    if (e.state_topic) {
+        field(body, "state_topic", e.state_topic);
+        body += ',';
+    }
     field(body, "availability_topic", e.availability_topic);
     if (e.command_topic) {
         body += ',';
@@ -76,9 +86,27 @@ bool make(const Entity& e, Publication& output, const char* prefix) {
         body += ',';
         field(body, "value_template", e.value_template);
     }
-    if (e.unit && e.domain == Domain::sensor) {
+    if (e.unit && (e.domain == Domain::sensor || e.domain == Domain::number)) {
         body += ',';
         field(body, "unit_of_measurement", e.unit);
+    }
+    if (e.device_class) optional_field(body, "device_class", e.device_class);
+    if (e.state_class) optional_field(body, "state_class", e.state_class);
+    if (e.configuration && e.domain != Domain::update) body += R"(,"entity_category":"config")";
+    if (e.domain == Domain::button) body += R"(,"payload_press":"PRESS","retain":false)";
+    if (e.domain == Domain::binary_sensor) body += R"(,"payload_on":"ON","payload_off":"OFF")";
+    if (e.domain == Domain::lock)
+        body += R"(,"payload_lock":"LOCK","payload_unlock":"UNLOCK","optimistic":false,"retain":false)";
+    if (e.domain == Domain::number) {
+        const auto& n = e.number;
+        if (!std::isfinite(n.minimum) || !std::isfinite(n.maximum) || !std::isfinite(n.step) ||
+            n.maximum <= n.minimum || n.step <= 0) return false;
+        char limits[144];
+        const int length = std::snprintf(limits, sizeof(limits),
+            R"(,"min":%.15g,"max":%.15g,"step":%.15g,"mode":"%s")",
+            n.minimum, n.maximum, n.step, n.slider ? "slider" : "box");
+        if (length <= 0 || static_cast<size_t>(length) >= sizeof(limits)) return false;
+        body += limits;
     }
     if (e.domain == Domain::update)
         body += ",\"device_class\":\"firmware\",\"entity_category\":\"config\"";

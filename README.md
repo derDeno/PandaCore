@@ -21,7 +21,7 @@ Add the dependency to your application component's `idf_component.yml`.
 
 ```yaml
 dependencies:
-  derdeno/pandacore: "==0.12.0"
+  derdeno/pandacore: "==0.13.0"
 ```
 
 Enable the modules your application uses in `sdkconfig.defaults` or
@@ -67,6 +67,13 @@ From the library root, build a standalone image for one target.
 cd examples/network
 pio run -e esp32c6
 ```
+
+## Integrated device services
+
+The [device profile](API.md#integrated-device-services) combines Wi-Fi, an
+open setup AP, HTTP, OTA, MQTT and Home Assistant. Applications supply their
+routes, settings schema, state and command callbacks. The existing network
+and device examples continue to use the individual modules.
 
 ## Host tests
 

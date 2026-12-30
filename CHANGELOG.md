@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.0
+
+- Add an opt-in device profile for single-server Wi-Fi provisioning, AP recovery, mDNS conflict handling, log capture, REST diagnostics, settings, and local and GitHub OTA.
+- Add session-protected settings backups, a validated NVS snapshot and shared browser controls for device services and setup.
+- Share MQTT lifecycle, command filtering, retained discovery, availability and firmware state. Add button, number and lock entities and sensor metadata.
+
 ## 0.12.0
 
 - Include device serial number, firmware version, hardware revision, and web interface URL in Home Assistant MQTT discovery.

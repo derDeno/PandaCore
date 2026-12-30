@@ -18,6 +18,8 @@ jobs:
       - run: cmake --build build-tests
       - run: ctest --test-dir build-tests --output-on-failure
       - run: node --check web/app.js
+      - run: node --check web/shared/device.js
+      - run: node --check web/shared/setup.js
       - run: node tests/i18n_test.cjs
 
   examples:

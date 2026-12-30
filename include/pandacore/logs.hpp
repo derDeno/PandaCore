@@ -71,6 +71,8 @@ inline bool parseCursor(const char *text, uint64_t limit, uint64_t &value) {
 }
 
 // Task-safe access to the configured shared buffer. No automatic console output.
+// Install once at startup to mirror ESP logs while preserving console output.
+void start_capture();
 void write(const char *text, size_t length);
 Snapshot read(uint64_t since, char *output, size_t limit);
 }  // namespace pandacore::logs

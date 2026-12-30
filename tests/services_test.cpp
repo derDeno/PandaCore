@@ -57,6 +57,28 @@ int main() {
     update.command_topic = "device/update/set";
     assert(!make(update, publication));
 
+    Entity control{Domain::button, "device", "Device", "start", "Start", nullptr, "device/availability"};
+    assert(!make(control, publication));
+    control.command_topic = "device/cmd/start";
+    assert(make(control, publication));
+    assert(publication.json.find("state_topic") == std::string::npos);
+    assert(publication.json.find(R"("payload_press":"PRESS","retain":false)") != std::string::npos);
+    control.domain = Domain::lock;
+    assert(!make(control, publication));
+    control.state_topic = "device/state";
+    assert(make(control, publication));
+    assert(publication.json.find(R"("optimistic":false,"retain":false)") != std::string::npos);
+    control.domain = Domain::number;
+    control.number = {2, 1, 0.1, true};
+    assert(!make(control, publication));
+    control.number = {1, 2, 0, true};
+    assert(!make(control, publication));
+    control.number = {1, 2, 0.1, true};
+    assert(make(control, publication));
+    assert(publication.json.find(R"("min":1,"max":2,"step":0.1,"mode":"slider")") != std::string::npos);
+    control.command_topic = "device/cmd/+";
+    assert(!make(control, publication));
+
     const FirmwareState current{"1.2.3"};
     assert(firmware_state(current) ==
            R"({"installed_version":"1.2.3","latest_version":"1.2.3","update_percentage":null,"in_progress":false})");

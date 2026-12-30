@@ -381,7 +381,7 @@ joins fragments up to 512 payload bytes and 192 topic bytes. Copy message
 views if another task needs them. Publishing queues up to 4096 payload bytes
 per call in a bounded outbox. Check the returned message ID or failure code.
 
-Enable `PANDACORE_DISCOVERY` for Home Assistant sensor, binary sensor, switch and firmware update
+Enable `PANDACORE_DISCOVERY` for Home Assistant sensor, binary sensor, switch, button, number, lock and firmware update
 payloads. Publish the generated JSON as a retained message on its generated
 topic after connecting. Keep device and object IDs stable. Choose state and
 command topics in the application, supply an existing unique ID or value
@@ -414,3 +414,74 @@ entity payload, including buttons, numbers and locks. Use the existing
 component, device ID and object ID when migrating an application. Publish an
 empty retained payload to the same topic to clear a previously advertised
 entity. The application owns the JSON schema and unique IDs for these payloads.
+
+Buttons use a null state topic. Buttons, numbers and locks require a command
+topic. Set `Entity::number` to a finite increasing range, a positive step and
+the slider flag. Optional `device_class`, sensor `state_class` and
+`configuration` set the corresponding Home Assistant metadata.
+
+## Integrated device services
+
+Enable `PANDACORE_DEVICE` for a single device with the following options in
+`sdkconfig.defaults`. Include the mDNS, MQTT and cJSON components in the
+application manifest and enable the certificate bundle and HTTPS for GitHub OTA.
+
+```ini
+CONFIG_PANDACORE_DEVICE=y
+CONFIG_PANDACORE_WIFI_STATION=y
+CONFIG_PANDACORE_CAPTIVE_DNS=y
+CONFIG_PANDACORE_PCB_IDENTITY=y
+CONFIG_PANDACORE_LOGGING=y
+CONFIG_PANDACORE_WEB_ASSETS=y
+CONFIG_PANDACORE_HTTP=y
+CONFIG_PANDACORE_OTA=y
+CONFIG_PANDACORE_GITHUB_OTA=y
+CONFIG_PANDACORE_STORAGE=y
+CONFIG_PANDACORE_MQTT=y
+CONFIG_PANDACORE_DISCOVERY=y
+```
+
+This profile owns the Wi-Fi driver, default event loop, HTTP server and MQTT
+task. It uses the station helpers and selects sessions. Leave `PANDACORE_WIFI`
+off because that controller owns a separate provisioning flow. Use the
+standalone network module when a protected setup AP is required.
+
+1. Call `logs::start_capture()` once to mirror ESP logging into the bounded
+   log buffer. Initialize NVS and any hardware needed by your callbacks.
+2. Pass a `device::api::Config` from `pandacore/device_http.hpp` to
+   `device::api::configure`. Keep all referenced strings and routes alive.
+   Supply the repository and asset prefix, translation asset path, wrong-image
+   error JSON and up to 13 application routes. Use `add_status` to include
+   the network, MQTT, uptime and firmware fields in `GET /api/v1/state`.
+3. Start `device::wifi::start(nvs_available, name, hostname)` from
+   `pandacore/device_wifi.hpp`. The DHCP and AP name adds a four-digit MAC
+   suffix to the name (up to 26 characters). The mDNS label (up to 58
+   characters) gets a suffix only on conflict. Lost connections trigger
+   retries, an open setup hotspot and recovery. Setup limits HTTP access
+   to the portal, Wi-Fi scan and credential submission. A pending OTA image
+   is confirmed after successful server and route registration.
+4. Call `device::mqtt::start` with the callbacks in `pandacore/device_mqtt.hpp`.
+   The device profile retains the existing plain TCP broker settings and uses
+   the `wifi` and `mqtt` NVS namespaces. Use on a trusted LAN. Callbacks run
+   on MQTT tasks. Copy command views before queuing work. The state callback
+   transfers a cJSON object to the publisher. Capability changes, reconnection,
+   a Home Assistant birth message, an IP change or `refresh()` trigger discovery.
+   The command callback receives only complete, non-retained commands.
+
+The `/api/v1/settings/device` routes use the application settings callbacks.
+Export only non-secret fields. Validate partial saves and require a complete
+schema for restores. Validation-only calls must have no side effects.
+Backup requests require a one-hour bearer token printed to the serial console
+on the first successful station connection. POST `/api/v1/backup` saves a
+versioned settings snapshot in NVS, GET downloads it, and POST
+`/api/v1/restore` validates and applies a file of up to 512 bytes. These
+tokens protect only the backup and restore routes. Existing LAN routes keep
+their previous access policy. HTTP traffic is unencrypted.
+
+List `@shared/i18n.js`, `@shared/setup.js`, `@shared/device.js` and
+`@shared/release-notes.js` in the web asset manifest. The application supplies
+the HTML, translations and branding. The setup page calls `bindPandaSetup(language)`.
+The device page defines `pandaDevice` with the language controller, repository,
+prefix, wrong-project error key and message before loading the classic device
+script. Call `bindDeviceServices(onRestore)` once after the controls exist.
+The PandaDesk firmware provides the reference markup and application callbacks.

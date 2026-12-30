@@ -106,4 +106,21 @@ menu "PandaCore"
         depends on PANDACORE_MQTT
         default n
 
+    config PANDACORE_DEVICE
+        bool "Integrated device services with a single HTTP server"
+        depends on PANDACORE_WIFI_STATION && PANDACORE_CAPTIVE_DNS && PANDACORE_LOGGING
+        depends on PANDACORE_HTTP && PANDACORE_WEB_ASSETS && PANDACORE_GITHUB_OTA
+        depends on PANDACORE_STORAGE && PANDACORE_DISCOVERY && PANDACORE_PCB_IDENTITY
+        depends on !PANDACORE_WIFI
+        select PANDACORE_SESSIONS
+        help
+            Use the device task, open setup AP, mDNS, REST, OTA and MQTT profile.
+            Requires the mDNS, cJSON and MQTT components in the app manifest.
+
+    config PANDACORE_DEVICE_CONNECT_TIMEOUT_MS
+        int "Device Wi-Fi connection timeout before AP fallback (ms)"
+        depends on PANDACORE_DEVICE
+        range 1000 60000
+        default 20000
+
 endmenu

@@ -8,7 +8,7 @@ namespace pandacore::discovery {
 std::string config_topic(const char* domain, const char* device_id, const char* object_id,
                          const char* prefix = "homeassistant");
 
-enum class Domain { sensor, binary_sensor, switch_entity, update };
+enum class Domain { sensor, binary_sensor, switch_entity, update, button, number, lock };
 
 struct DeviceInfo {
     std::string_view manufacturer{};
@@ -32,6 +32,13 @@ struct Entity {
     const char* unique_id = nullptr;
     const char* value_template = nullptr;
     DeviceInfo device{};
+    const char* device_class = nullptr;
+    const char* state_class = nullptr;
+    bool configuration = false;
+    struct Number {
+        double minimum = 0, maximum = 100, step = 1;
+        bool slider = false;
+    } number{};
 };
 struct Publication { std::string topic, json; };
 bool make(const Entity& entity, Publication& output, const char* prefix = "homeassistant");

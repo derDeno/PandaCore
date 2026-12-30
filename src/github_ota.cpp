@@ -19,10 +19,11 @@ constexpr std::size_t metadata_limit = 48 * 1024;
 constexpr std::size_t location_limit = 2048;
 constexpr std::string_view github = "https://github.com/";
 
-Check compare_release(std::string_view tag, std::string_view installed) {
+Check compare_release(std::string_view tag, std::string_view installed, std::string* published = nullptr) {
     std::array<uint32_t, 3> offered{}, running{};
-    if (tag.size() > 32 || !releases::detail::parse(tag, offered) ||
-        !releases::detail::parse(installed, running) || offered < running) return Check::current;
+    if (tag.size() > 32 || !releases::detail::parse(tag, offered)) return Check::current;
+    if (published) *published = tag;
+    if (!releases::detail::parse(installed, running) || offered < running) return Check::current;
     return offered == running ? Check::reinstall : Check::available;
 }
 
@@ -209,7 +210,7 @@ Check check(const Config& config, std::string_view installed, Release& release) 
     if (!cJSON_IsArray(assets) || !*tag) return Check::failed;
     if (cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(root.get(), "draft")) ||
         cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(root.get(), "prerelease"))) return Check::no_release;
-    const auto relation = compare_release(tag, installed);
+    const auto relation = compare_release(tag, installed, &release.published_tag);
     if (relation == Check::current) return relation;
 
     const auto* running = esp_ota_get_running_partition();
@@ -228,6 +229,7 @@ Check check(const Config& config, std::string_view installed, Release& release) 
         candidate.asset_size = size->valueint;
     }
     if (!candidate.asset_size) return Check::no_asset;
+    candidate.published_tag = std::move(release.published_tag);
     candidate.tag = tag;
     candidate.notes = json_string(root.get(), "body");
     release = std::move(candidate);

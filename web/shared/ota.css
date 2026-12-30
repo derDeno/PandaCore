@@ -1,0 +1,69 @@
+/* The host can override the palette through inherited custom properties. */
+:host {display:block; min-width:0; line-height:1.48}
+:host([hidden]),[hidden] {display:none!important}
+* {box-sizing:border-box}
+h1,h2,h3,h4,p,dl,dd,ol {margin:0}
+h1,h2,h3,h4 {line-height:1.22; letter-spacing:-.03em; font-weight:650}
+h2 {font-size:1.32rem}
+:focus-visible {outline:3px solid #977af2; outline-offset:3px}
+section,dialog {
+  color:var(--ink,#191c2b); background:var(--paper,#fff); border:1px solid var(--line,#e1e4ec); padding:var(--pad,clamp(20px,3vw,34px));
+  border-radius:var(--radius,18px); overflow-wrap:anywhere; min-width:0
+}
+section {display:grid; gap:18px; grid-template-columns:minmax(0,1fr); box-shadow:0 2px 4px #25203b04}
+dialog {box-shadow:0 16px 60px #191c2b33}
+dialog::backdrop {background:var(--backdrop,#191c2b80)}
+a {color:var(--accent,#6042ce); text-underline-offset:3px}
+.icon {flex:none; width:21px; height:21px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round}
+.actions {display:flex; gap:12px; flex-wrap:wrap; justify-content:space-between}
+dialog .actions {justify-content:flex-end}
+button {
+  font:inherit; font-size:.94rem; font-weight:600; line-height:1.3; color:inherit;
+  min-height:46px; min-width:0; padding:10px 16px; border:1px solid var(--border,#d5d9e3);
+  border-radius:11px; background:var(--paper,#fff); cursor:pointer; touch-action:manipulation
+}
+button:disabled {cursor:default; opacity:.5}
+.primary {background:var(--primary,#6042ce); border-color:transparent; color:white}
+@media (hover:hover) {
+  button:enabled:hover {background:var(--hover,#f3f4fa)}
+  .primary:enabled:hover {background:var(--primary-hover,#5132b7)}
+}
+@media (prefers-reduced-motion:no-preference) {
+  button {transition:background .15s,transform .15s,opacity .22s ease-out}
+  button:active:enabled {transform:scale(.97)}
+}
+@media(max-width:760px) {
+  h2 {font-size:1.16rem}
+  .actions>* {flex:auto}
+}
+@media(max-width:500px) {dd {margin-left:auto}}
+dt {color:var(--muted,#60677a)}
+dd {font-weight:600; font-variant-numeric:tabular-nums}
+table {border-collapse:collapse; width:100%; text-align:left; font-size:.87rem}
+td,th {padding:8px; border-bottom:1px solid var(--line,#e1e4ec)}
+.firmware-versions {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); padding-block:4px}
+.firmware-versions>div {display:flex; flex-direction:column; gap:4px; padding-right:12px}
+.firmware-versions>div+div {border-left:1px solid var(--line,#e1e4ec); padding:0 0 0 var(--pad,clamp(20px,3vw,34px))}
+.firmware-versions dt {font-size:.92rem; margin-bottom:auto}
+.firmware-versions dd {text-align:left; font-size:1.28rem; letter-spacing:-.02em}
+#github-update-status {display:flex; align-items:center; gap:10px; font-size:.94rem; color:var(--muted,#60677a)}
+#github-update-status:not(.available) .icon {display:none}
+#github-update-status.available {
+  color:var(--green,#147454); background:color-mix(in srgb,var(--green,#147454) 8%,var(--paper,#fff));
+  border:1px solid color-mix(in srgb,var(--green,#147454) 24%,var(--paper,#fff));
+  padding:12px 14px; border-radius:11px; font-weight:600
+}
+#github-update .actions {gap:10px; padding-top:18px; border-top:1px solid var(--line,#e1e4ec)}
+#github-install,#release-confirm {min-width:7rem}
+#release-dialog {width:min(580px,92%); max-height:88vh; max-height:88dvh}
+#release-dialog[open] {display:flex; flex-direction:column; gap:18px}
+#release-title {display:flex; align-items:center; flex-wrap:wrap; gap:10px; outline:none}
+#release-version {font-size:.92rem; color:var(--accent,#6042ce); background:var(--tint,#f0edff); padding:5px 10px; border-radius:8px; letter-spacing:0}
+#release-dialog .actions {border-top:1px solid var(--line,#e1e4ec); padding-top:18px}
+#release-notes {overflow:auto; overscroll-behavior:contain; overflow-wrap:anywhere; padding-right:6px; font-size:.95rem}
+#release-notes :is(h1,h2,h3,h4) {font-size:1.05rem; margin-block:1em .4em}
+#release-notes pre {white-space:pre-wrap}
+#release-notes :is(ul,ol) {padding-inline-start:1.35rem; margin-block:.6em}
+#release-notes :is(p,li)+:is(p,li) {margin-top:.45em}
+#release-notes>:first-child {margin-top:0}
+#release-notes>:last-child {margin-bottom:0}

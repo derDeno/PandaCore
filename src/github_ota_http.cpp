@@ -110,6 +110,8 @@ esp_err_t HttpUpdates::status(httpd_req_t* request, bool force_check) {
         const std::lock_guard<std::mutex> guard(lock_);
         refresh_locked(force_check);
         complete = reply && cJSON_AddStringToObject(reply.get(), "state", status_name(state_));
+        if (complete && !offer_.published_tag.empty() && state_ != State::checking && state_ != State::check_failed)
+            complete = cJSON_AddStringToObject(reply.get(), "published_tag", offer_.published_tag.c_str());
         if (complete && (state_ == State::available || state_ == State::install_failed)) {
             complete = cJSON_AddStringToObject(reply.get(), "tag", offer_.tag.c_str()) &&
                        cJSON_AddStringToObject(reply.get(), "notes", offer_.notes.c_str()) &&

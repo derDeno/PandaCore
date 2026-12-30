@@ -16,6 +16,8 @@ struct Release {
     std::string notes;
     std::string asset_name;
     std::size_t asset_size = 0;
+    // Display only. A published version may be older or lack a compatible asset.
+    std::string published_tag{};
 };
 
 enum class Check { available, current, no_release, no_asset, invalid_config, failed, reinstall };

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.0
+
+- Support ESP32-C3, including PCB identity from eFuse BLOCK3, and add C3 builds to all example test matrices.
+
 ## 0.14.0
 
 - Share a themeable firmware update card with version checks and a release notes confirmation dialog.

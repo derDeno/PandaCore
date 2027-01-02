@@ -21,7 +21,7 @@ Add the dependency to your application component's `idf_component.yml`.
 
 ```yaml
 dependencies:
-  derdeno/pandacore: "==0.14.0"
+  derdeno/pandacore: "==0.15.0"
 ```
 
 Enable the modules your application uses in `sdkconfig.defaults` or
@@ -34,13 +34,13 @@ With PlatformIO installed, run the following from the component root.
 
 ```sh
 cd examples/minimal
-pio run -e esp32 -e esp32s3 -e esp32c6
+pio run -e esp32 -e esp32c3 -e esp32s3 -e esp32c6
 pio run -e features
-python ../../tests/check_image.py .pio/build/esp32/firmware.bin .pio/build/esp32s3/firmware.bin .pio/build/esp32c6/firmware.bin
+python ../../tests/check_image.py .pio/build/esp32/firmware.bin .pio/build/esp32c3/firmware.bin .pio/build/esp32s3/firmware.bin .pio/build/esp32c6/firmware.bin
 python ../../tests/check_image.py --features .pio/build/features/firmware.bin
 ```
 
-The three minimal builds report target, IDF version and free heap. The
+The four minimal builds report target, IDF version and free heap. The
 `features` build adds PCB identity, DNS, a 1024-byte log and two web assets
 on ESP32-C6.
 The sample constructs a DNS response in memory and looks up a page without

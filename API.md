@@ -30,7 +30,7 @@ const char* hardware = pandacore::pcb_hw();
 ```
 
 The module selects the reader for the build target. ESP32 reads the PandaLED
-layout as little-endian words from `BLOCK3`. ESP32-S3 and ESP32-C6 read
+layout as little-endian words from `BLOCK3`. ESP32-C3, ESP32-S3 and ESP32-C6 read
 `BLOCK_USR_DATA` (`EFUSE_BLK3`) as bytes. Both decode the first 17 bytes
 as printable ASCII in the form `serial|revision`.
 

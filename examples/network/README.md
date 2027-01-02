@@ -14,6 +14,7 @@ From this directory, choose a PlatformIO environment.
 
 ```sh
 pio run -e esp32c6
+pio run -e esp32c3
 pio run -e esp32s3
 pio run -e esp32
 ```

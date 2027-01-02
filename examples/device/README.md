@@ -6,7 +6,7 @@ separate NVS namespace and expects the example's two-slot partition layout.
 
 ## Build
 
-From this directory, choose `esp32`, `esp32s3` or `esp32c6` in PlatformIO.
+From this directory, choose `esp32`, `esp32c3`, `esp32s3` or `esp32c6` in PlatformIO.
 
 ```sh
 pio run -e esp32c6

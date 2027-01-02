@@ -33,7 +33,7 @@ Identity read_identity() {
         record[i] = static_cast<char>((words[i / 4] >> (8 * (i % 4))) & 0xff);
     }
 #else
-    // ESP32-S3 and ESP32-C6 both expose user data in BLOCK3.
+    // ESP32-C3, ESP32-S3 and ESP32-C6 expose user data in BLOCK3.
     if (esp_efuse_read_block(EFUSE_BLK3, record, 0, record_bytes * 8) != ESP_OK) return {};
 #endif
 

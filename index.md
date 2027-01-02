@@ -42,7 +42,7 @@ type and byte count and send the payload with `Content-Encoding: gzip`.
 
 The separate [network example](https://github.com/derDeno/PandaCore/tree/dev/examples/network)
 uses a protected setup hotspot. Build it from `examples/network` with
-`pio run -e esp32c6`. The example also has `esp32` and `esp32s3` environments.
+`pio run -e esp32c6`. The example also has `esp32`, `esp32c3` and `esp32s3` environments.
 
 1. On first boot, read the hotspot name and password on the local serial console.
 2. Connect to the hotspot using DHCP. If the captive window stays closed, open
